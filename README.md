@@ -122,7 +122,7 @@ Detailed documentation is available in the [`docs/`](./docs/) folder:
 
 The CrowPanel Advance **7" ESP32-P4** and **10.1" ESP32-P4** are 1024×600 EK79007 MIPI-DSI panels with a GT911 touch controller. Wi-Fi is the onboard ESP32-C6, reached over SDIO (esp-hosted). The two sizes share Elecrow's V1.2 pin map and timing; the build environments differ so the firmware can be identified.
 
-A rev v1.3 10.1" board boots the engineering-silicon image (`elecrow-crowpanel-101-p4`). Display, touch, the C6 link and UART1 have not been confirmed on that panel yet. The diagnostic console below is how to check them from the CH340 port without watching the screen.
+A rev v1.3 10.1" board runs `elecrow-crowpanel-101-p4`. Touch coordinates and Wi-Fi (scan, then an association to an access point) are confirmed on that panel. UART1 to FluidNC is still open. The diagnostic console below is on the CH340 port.
 
 ### Which chip revision
 
@@ -137,7 +137,9 @@ Rev v1.x silicon cannot run at 400 MHz. The supported clocks are 360 MHz and 180
 
 ### Build and flash
 
-Same PlatformIO toolchain as the ESP32-S3 builds (`pioarduino` 55.03.312-1). The first P4 build for each chip variant rebuilds the Arduino framework for HEX PSRAM and the C6 SDIO pins, so it takes much longer than an S3 build.
+Same PlatformIO toolchain as the ESP32-S3 builds (`pioarduino` 55.03.312-1). The first P4 build for each chip variant rebuilds the Arduino framework for HEX PSRAM, so it takes much longer than an S3 build.
+
+The prebuilt esp-hosted library ignores SDIO pin options in `custom_sdkconfig` and keeps the EV-board wiring (D0–D3 on GPIO 14–17, reset on GPIO 54). `setup()` calls `WiFi.setPins(18, 19, 17, 16, 15, 14, 54)` and pulses the C6 enable, GPIO 32, active low. That is the link that scanned and joined an access point on the 10.1" board. A CMD53 timeout (`0x107`) followed by an esp-hosted restart means those pins were not applied before Wi-Fi started.
 
 ```bash
 # Owner's CrowPanel Advance 10.1" with revision v1.3
@@ -183,6 +185,10 @@ At boot the firmware prints a banner and one `DIAG: PASS` or `DIAG: FAIL` line p
 | `wifi` | Link status, IP and RSSI, plus the esp-hosted slave version when the C6 has enumerated |
 | `uart` | Whether UART1 is open, bytes received and sent, last FluidNC status line (`<...>`) |
 | `log on` / `log off` | Application and ESP-IDF log lines. `DIAG:` lines keep printing |
+| `rot` | Stored display rotation in degrees (`display_rot` × 90) |
+| `rot 0` / `rot 180` | Store 0 or 2 in `ft_system`. Takes effect on the next boot |
+| `reboot` | Reply, flush, wait 200 ms, then restart |
+| `factoryreset` | Clear machine and system preferences, then restart |
 
 ### Wired UART (preferred)
 
@@ -232,7 +238,7 @@ The 800×480 screens are scaled into the 1024×600 content area (`ui_x` / `ui_y`
 - **USB CDC** is hidden. On the P4 the CH340 UART0 port is the debug console. The S3 "USB CDC" mode talks to that board's USB serial chip, which is a different connection.
 - **SD / TF upload** is disabled. The slot is on the board, but the published V1.2 lessons do not give a pin map, and guessed pins are not driven.
 - **Screenshots** are disabled. There is no LovyanGFX framebuffer read on the DPI panel.
-- **Display rotation** in Settings does not rotate the MIPI panel. Leave it at 0.
+- **Display rotation** is 0° or 180°. The MIPI timing is unchanged. The flush mirrors pixels, and the GT911 points are mirrored to match. A change is stored in `ft_system` / `display_rot` and applied on the next boot.
 - The S3 XIP-from-PSRAM option is not set. PSRAM on these boards is HEX.
 
 ### Check on the bench

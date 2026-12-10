@@ -4,6 +4,9 @@
 #include "diag/diag_console.h"
 #include <Wire.h>
 #include <stdio.h>
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+#include <Preferences.h>
+#endif
 
 static bool s_touch_ok = false;
 static char s_touch_product[8] = "";
@@ -139,10 +142,27 @@ static bool readGT911Points(uint8_t* count, uint16_t* xs, uint16_t* ys, uint8_t 
         // GT911 point record: [0]=track id, [1..2]=X lo/hi, [3..4]=Y lo/hi, [5..6]=size
         xs[i] = (uint16_t)(data[2] << 8 | data[1]);
         ys[i] = (uint16_t)(data[4] << 8 | data[3]);
+        p4MapTouchForRotation(xs[i], ys[i]);
     }
     *count = n;
     gt911ClearStatus();
     return true;
+}
+
+void p4MapTouchForRotation(uint16_t& x, uint16_t& y) {
+    static bool loaded = false;
+    static bool rot180 = false;
+    if (!loaded) {
+        Preferences prefs;
+        prefs.begin(PREFS_SYSTEM_NAMESPACE, true);
+        rot180 = prefs.getUChar("display_rot", 0) == 2;
+        prefs.end();
+        loaded = true;
+    }
+    if (rot180) {
+        x = (uint16_t)(SCREEN_WIDTH - 1 - x);
+        y = (uint16_t)(SCREEN_HEIGHT - 1 - y);
+    }
 }
 
 static bool readGT911Touch(uint16_t *x, uint16_t *y) {

@@ -60,6 +60,17 @@ static bool anyMachineUsesUart0() {
 
 void setup()
 {
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+    // Prebuilt esp-hosted keeps D0..D3 = 14..17 and reset on 54. The CrowPanel
+    // C6 is CLK 18, CMD 19, D0..D3 = 17..14. EN is GPIO32, active low; leave
+    // the library reset on the unused GPIO 54 so it does not drive EN high.
+    WiFi.setPins(18, 19, 17, 16, 15, 14, 54); // clk, cmd, d0..d3, rst
+    pinMode(32, OUTPUT);
+    digitalWrite(32, LOW);
+    delay(100);
+    digitalWrite(32, HIGH);
+    delay(500);
+#endif
     if (anyMachineUsesUart0()) {
         // Leave the debug console off: Serial.print() does nothing until
         // Serial.begin(), and FluidNCClient::connect() opens UART0 for FluidNC

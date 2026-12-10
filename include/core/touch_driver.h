@@ -31,4 +31,10 @@ private:
 const char* touchProductId();
 bool touchReadPoints(uint8_t* count, uint16_t* xs, uint16_t* ys, uint8_t max_points);
 
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+// Mirror a GT911 point when ft_system/display_rot is 2 (180 degrees).
+// The MIPI flush mirrors pixels; this keeps the finger on the same widget.
+void p4MapTouchForRotation(uint16_t& x, uint16_t& y);
+#endif
+
 #endif // TOUCH_DRIVER_H

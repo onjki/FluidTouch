@@ -12,6 +12,7 @@
 #include "ui/upload_manager.h"
 
 #include <Arduino.h>
+#include <Preferences.h>
 #include <WiFi.h>
 #include <cctype>
 #include <cstdarg>
@@ -253,6 +254,10 @@ void cmdHelp() {
     reply("wifi");
     reply("uart");
     reply("log on|off");
+    reply("rot");
+    reply("rot 0|180");
+    reply("reboot");
+    reply("factoryreset");
     reply("clicks inject LVGL pointer events only");
 }
 
@@ -414,6 +419,56 @@ void cmdUart() {
            (last && last[0]) ? last : "(none)");
 }
 
+void cmdRot(const char* args) {
+    while (*args == ' ') args++;
+    Preferences prefs;
+    if (!args[0]) {
+        if (!prefs.begin(PREFS_SYSTEM_NAMESPACE, true)) {
+            reply("rot FAIL prefs");
+            return;
+        }
+        unsigned deg = (unsigned)prefs.getUChar("display_rot", 0) * 90;
+        prefs.end();
+        replyf("rot %u", deg);
+        return;
+    }
+    int deg = -1;
+    if (sscanf(args, "%d", &deg) != 1 || (deg != 0 && deg != 180)) {
+        reply("rot FAIL expected 0 or 180");
+        return;
+    }
+    if (!prefs.begin(PREFS_SYSTEM_NAMESPACE, false)) {
+        reply("rot FAIL prefs");
+        return;
+    }
+    prefs.putUChar("display_rot", deg == 180 ? 2 : 0);
+    prefs.end();
+    replyf("rot %d", deg);
+}
+
+void cmdReboot() {
+    reply("reboot");
+    Serial.flush();
+    delay(200);
+    ESP.restart();
+}
+
+void cmdFactoryReset() {
+    reply("factoryreset");
+    Preferences prefs;
+    if (prefs.begin(PREFS_NAMESPACE, false)) {
+        prefs.clear();
+        prefs.end();
+    }
+    if (prefs.begin(PREFS_SYSTEM_NAMESPACE, false)) {
+        prefs.clear();
+        prefs.end();
+    }
+    Serial.flush();
+    delay(200);
+    ESP.restart();
+}
+
 void cmdLog(const char* args) {
     while (*args == ' ') args++;
     if (strcmp(args, "off") == 0) {
@@ -450,6 +505,9 @@ void dispatch(char* line) {
     else if (strcmp(line, "wifi") == 0) cmdWifi();
     else if (strcmp(line, "uart") == 0) cmdUart();
     else if (strcmp(line, "log") == 0) cmdLog(args);
+    else if (strcmp(line, "rot") == 0) cmdRot(args);
+    else if (strcmp(line, "reboot") == 0) cmdReboot();
+    else if (strcmp(line, "factoryreset") == 0) cmdFactoryReset();
     else if (strcmp(line, "release") == 0) {
         if (virt.mode == V_IDLE && !virt.release_next) reply("release ignored");
         else {
