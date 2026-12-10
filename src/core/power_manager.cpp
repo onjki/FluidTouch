@@ -265,7 +265,11 @@ void PowerManager::enterDeepSleep() {
     FluidNCClient::disconnect();
     WiFi.disconnect(true);
     WiFi.mode(WIFI_OFF);
+#if !defined(HARDWARE_P4_7) && !defined(HARDWARE_P4_101)
+    // The P4 has no native controller. Wi-Fi (and any BLE) is the C6, which
+    // WiFi.mode(WIFI_OFF) already shuts down.
     btStop();
+#endif
     
     // Disable all wakeup sources except reset button
     esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);

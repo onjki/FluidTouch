@@ -126,7 +126,7 @@ These builds have not been flashed on hardware. Confirm display, touch, Wi-Fi an
 
 ### Build and flash
 
-Same PlatformIO toolchain as the ESP32-S3 builds (`pioarduino` 55.03.312-1). The first P4 build rebuilds the Arduino framework for HEX PSRAM and the C6 SDIO pins, so it takes much longer than an S3 build.
+Same PlatformIO toolchain as the ESP32-S3 builds (`pioarduino` 55.03.312-1). The board target is `esp32-p4_r3-evboard` (ESP32-P4 revision 3, 400 MHz), which matches Elecrow's current V2.0 modules (P4 v3.2). The first P4 build rebuilds the Arduino framework for HEX PSRAM and the C6 SDIO pins, so it takes much longer than an S3 build.
 
 ```bash
 pio run -e elecrow-crowpanel-7-p4

@@ -9,6 +9,7 @@
 #include <driver/ledc.h>
 #include <esp_cache.h>
 #include <esp_lcd_mipi_dsi.h>
+#include <esp_lcd_panel_ops.h>
 #include <esp_ldo_regulator.h>
 #include <esp_idf_version.h>
 #include <string.h>

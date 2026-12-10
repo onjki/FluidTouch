@@ -73,7 +73,8 @@ bool UploadManager::init() {
     // Skip the mount rather than drive guessed SDMMC pins.
     Serial.println("[UploadManager] TF slot pinout is not in Elecrow's published examples; SD upload is disabled on this board");
     return false;
-#elif defined(HARDWARE_ADVANCE)
+#else
+#ifdef HARDWARE_ADVANCE
     Serial.println("[UploadManager] Advance: SPI mode (MOSI=6, MISO=4, CLK=5, CS=0/GND)");
     // CS is GPIO 0 per Elecrow example, though physically tied to GND
     SPI.begin(SD_CLK, SD_MISO, SD_MOSI, SD_CS);
@@ -102,6 +103,7 @@ bool UploadManager::init() {
     Serial.printf("[UploadManager] SD Card Size: %lluMB\n", cardSize);
     
     return true;
+#endif
 }
 
 struct UploadTaskParams {
