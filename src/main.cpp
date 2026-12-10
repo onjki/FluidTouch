@@ -93,7 +93,11 @@ void setup()
     // Initialize Touch Driver
     Serial.println("Initializing touch driver...");
     static TouchDriver touchDriver;
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+    if (!touchDriver.init()) {
+#else
     if (!touchDriver.init(displayDriver.getLCD())) {
+#endif
         Serial.println("ERROR: Failed to initialize touch!");
         while (1) delay(1000);
     }

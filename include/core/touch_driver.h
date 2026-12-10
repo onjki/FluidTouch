@@ -4,14 +4,20 @@
 #include <lvgl.h>
 #include "config.h"
 
-// Forward declaration
+#if !defined(HARDWARE_P4_7) && !defined(HARDWARE_P4_101)
+// Forward declaration for S3
 class LGFX;
+#endif
 
 // Touch driver class
 class TouchDriver {
 public:
     TouchDriver();
-    bool init(LGFX *lcd);
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+    bool init();  // P4: No LCD instance needed
+#else
+    bool init(LGFX *lcd);  // S3: Needs LCD instance
+#endif
     lv_indev_t* getInputDevice() { return indev; }
     
 private:
