@@ -136,8 +136,9 @@ static bool readGT911Points(uint8_t* count, uint16_t* xs, uint16_t* ys, uint8_t 
     for (uint8_t i = 0; i < n; i++) {
         uint8_t data[8];
         for (int b = 0; b < 8; b++) data[b] = Wire.read();
-        xs[i] = (uint16_t)(data[1] << 8 | data[0]);
-        ys[i] = (uint16_t)(data[3] << 8 | data[2]);
+        // GT911 point record: [0]=track id, [1..2]=X lo/hi, [3..4]=Y lo/hi, [5..6]=size
+        xs[i] = (uint16_t)(data[2] << 8 | data[1]);
+        ys[i] = (uint16_t)(data[4] << 8 | data[3]);
     }
     *count = n;
     gt911ClearStatus();
