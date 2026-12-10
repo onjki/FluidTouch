@@ -1,4 +1,5 @@
 #include "core/display_driver.h"
+#include "diag/diag_console.h"
 #include <esp_heap_caps.h>
 #include <Wire.h>
 
@@ -165,7 +166,7 @@ LGFX::LGFX(void) {
 }
 
 // DisplayDriver constructor
-DisplayDriver::DisplayDriver() : disp(nullptr), disp_draw_buf(nullptr), disp_draw_buf2(nullptr), current_rotation(0) {
+DisplayDriver::DisplayDriver() : disp(nullptr), disp_draw_buf(nullptr), disp_draw_buf2(nullptr), current_rotation(0), ready(false), backlight_percent(0) {
 }
 
 // Initialize display
@@ -345,7 +346,8 @@ bool DisplayDriver::init() {
     
     // Store lcd instance in display user data for flush callback
     lv_display_set_user_data(disp, &lcd);
-    
+    backlight_percent = 100;
+    ready = true;
     return true;
 }
 
@@ -356,9 +358,11 @@ void DisplayDriver::my_disp_flush(lv_display_t *disp, const lv_area_t *area, uin
     uint32_t w = lv_area_get_width(area);
     uint32_t h = lv_area_get_height(area);
     
+    uint32_t t0 = micros();
     lv_draw_sw_rgb565_swap(px_map, w * h);
     lcd->pushImageDMA(area->x1, area->y1, w, h, (uint16_t *)px_map);
-    
+    diagNoteFlush(w * h, micros() - t0);
+
     lv_display_flush_ready(disp);
 }
 
@@ -366,7 +370,8 @@ void DisplayDriver::my_disp_flush(lv_display_t *disp, const lv_area_t *area, uin
 void DisplayDriver::setBacklight(uint8_t brightness_percent) {
     // Clamp to valid percentage range
     if (brightness_percent > 100) brightness_percent = 100;
-    
+    backlight_percent = brightness_percent;
+
     // Convert percentage (0-100) to hardware value (0-255)
     uint8_t hw_value = (brightness_percent * 255) / 100;
     
@@ -539,7 +544,9 @@ DisplayDriver::DisplayDriver()
     : disp(nullptr),
       disp_draw_buf(nullptr),
       disp_draw_buf2(nullptr),
-      current_rotation(0) {
+      current_rotation(0),
+      ready(false),
+      backlight_percent(0) {
 }
 
 // P4-specific init
@@ -677,6 +684,7 @@ bool DisplayDriver::init() {
     lv_display_set_user_data(disp, this);
 
     Serial.println("Elecrow P4 EK79007 display initialized successfully (1024x600)");
+    ready = true;
     return true;
 }
 
@@ -688,6 +696,7 @@ void DisplayDriver::my_disp_flush(lv_display_t* disp, const lv_area_t* area, uin
         return;
     }
 
+    uint32_t t0 = micros();
     const int x1 = area->x1;
     const int y1 = area->y1;
     const int x2 = area->x2;
@@ -729,6 +738,7 @@ void DisplayDriver::my_disp_flush(lv_display_t* disp, const lv_area_t* area, uin
         syncRangeC2M(row_start, row_bytes);
     }
 
+    diagNoteFlush((uint32_t)w * (uint32_t)h, micros() - t0);
     lv_display_flush_ready(disp);
 }
 
@@ -737,6 +747,7 @@ void DisplayDriver::setBacklight(uint8_t brightness_percent) {
     if (brightness_percent > 100) {
         brightness_percent = 100;
     }
+    backlight_percent = brightness_percent;
     if (initBacklightLedc() != ESP_OK) {
         return;
     }

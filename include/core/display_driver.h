@@ -31,6 +31,8 @@ public:
     DisplayDriver();
     bool init();
     lv_display_t* getDisplay() { return disp; }
+    bool isReady() const { return ready; }
+    uint8_t getBacklight() const { return backlight_percent; }
     
 #if !defined(HARDWARE_P4_7) && !defined(HARDWARE_P4_101)
     // Direct screen buffer access for screenshots (S3 only)
@@ -57,6 +59,8 @@ private:
     lv_color_t *disp_draw_buf;
     lv_color_t *disp_draw_buf2;
     uint8_t current_rotation;
+    bool ready;
+    uint8_t backlight_percent;
     
     static void my_disp_flush(lv_display_t *disp, const lv_area_t *area, uint8_t *px_map);
 };

@@ -26,4 +26,9 @@ private:
     static void my_touchpad_read(lv_indev_t *indev, lv_indev_data_t *data);
 };
 
+// Diagnostic reads. Product id is empty until init. touchReadPoints returns
+// false when the controller does not answer.
+const char* touchProductId();
+bool touchReadPoints(uint8_t* count, uint16_t* xs, uint16_t* ys, uint8_t max_points);
+
 #endif // TOUCH_DRIVER_H

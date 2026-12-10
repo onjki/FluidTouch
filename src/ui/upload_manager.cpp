@@ -8,6 +8,11 @@
 #include <lvgl.h>
 
 HttpUploadState UploadManager::_state = {};
+bool UploadManager::_mounted = false;
+
+bool UploadManager::isMounted() {
+    return _mounted;
+}
 
 bool UploadManager::ensureDirectoryExists(const String& machineIP, const char* endpoint, const String& dirPath) {
     Serial.printf("[UploadManager] Ensuring directory exists: %s%s\n", endpoint, dirPath.c_str());
@@ -72,6 +77,7 @@ bool UploadManager::init() {
     // Elecrow's published V1.2 lessons do not document the TF slot pinout.
     // Skip the mount rather than drive guessed SDMMC pins.
     Serial.println("[UploadManager] TF slot pinout is not in Elecrow's published examples; SD upload is disabled on this board");
+    _mounted = false;
     return false;
 #else
 #ifdef HARDWARE_ADVANCE
@@ -85,12 +91,14 @@ bool UploadManager::init() {
     if (!SD.begin(SD_CS, SPI, 4000000, "/sd", 5, false)) {  // Use configured CS pin
 #endif
         Serial.println("[UploadManager] SD Card mount failed");
+        _mounted = false;
         return false;
     }
     
     uint8_t cardType = SD.cardType();
     if (cardType == CARD_NONE) {
         Serial.println("[UploadManager] No SD card attached");
+        _mounted = false;
         return false;
     }
     
@@ -101,7 +109,7 @@ bool UploadManager::init() {
     
     uint64_t cardSize = SD.cardSize() / (1024 * 1024);
     Serial.printf("[UploadManager] SD Card Size: %lluMB\n", cardSize);
-    
+    _mounted = true;
     return true;
 #endif
 }

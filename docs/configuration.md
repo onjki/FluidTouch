@@ -133,7 +133,7 @@ uart_channel2:
 
 ### UART on the CrowPanel ESP32-P4
 
-The 7" and 10.1" P4 panels use a different connector from the S3 Advance. Debug stays on the USB-C port. The FluidNC link is **UART1** on the **HY2.0-4P Crowtail UART** connector (3.3 V). Cross TX and RX. Do not connect the panel's 5 V pin to a 5 V UART.
+The 7" and 10.1" P4 panels use a different connector from the S3 Advance. Debug is the CH340 USB-UART (UART0, 115200), the same port used to flash the board. The FluidNC link is **UART1** on the **HY2.0-4P Crowtail UART** connector (3.3 V). Cross TX and RX. Do not connect the panel's 5 V pin to a 5 V UART. A rev v1.3 board needs `elecrow-crowpanel-101-p4` (10.1") or `elecrow-crowpanel-7-p4` (7"), at 360 MHz. Rev 3 boards use the `-p4-r3` environments. `esptool.py --chip esp32p4 chip_id` prints the revision.
 
 | CrowPanel P4 | MKS TinyBee (FluidNC uart1) |
 | --- | --- |

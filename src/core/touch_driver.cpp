@@ -1,7 +1,12 @@
 #include "core/touch_driver.h"
 #include "core/display_driver.h"
 #include "core/power_manager.h"
+#include "diag/diag_console.h"
 #include <Wire.h>
+#include <stdio.h>
+
+static bool s_touch_ok = false;
+static char s_touch_product[8] = "";
 
 // Static touch point data
 static struct {
@@ -58,14 +63,29 @@ bool TouchDriver::init(LGFX *lcd) {
     Wire.beginTransmission(GT911_ADDR);
     if (Wire.endTransmission() == 0) {
         Serial.printf("  GT911 found at 0x%02X\n", GT911_ADDR);
+        Wire.beginTransmission(GT911_ADDR);
+        Wire.write((uint8_t)(GT911_PRODUCT_ID >> 8));
+        Wire.write((uint8_t)(GT911_PRODUCT_ID & 0xFF));
+        if (Wire.endTransmission() == 0 && Wire.requestFrom((uint8_t)GT911_ADDR, (uint8_t)4) == 4) {
+            for (int i = 0; i < 4; i++) {
+                char c = (char)Wire.read();
+                s_touch_product[i] = (c >= 32 && c < 127) ? c : '\0';
+            }
+            s_touch_product[4] = '\0';
+            Serial.printf("  GT911 product id: %s\n", s_touch_product);
+        }
+        s_touch_ok = s_touch_product[0] != '\0';
     } else {
         Serial.println("  WARNING: GT911 not responding!");
+        s_touch_ok = false;
     }
 #else
     // S3: Store LCD instance for touch reading
     lcd_instance = lcd;
     Serial.printf("Touch I2C pins: SDA=%d, SCL=%d (managed by LovyanGFX)\n", TOUCH_SDA, TOUCH_SCL);
     Serial.println("Touch Controller: GT911 initialized by LovyanGFX");
+    s_touch_ok = true;
+    snprintf(s_touch_product, sizeof(s_touch_product), "GT911");
 #endif
     
     // Register touch controller with LVGL
@@ -78,69 +98,95 @@ bool TouchDriver::init(LGFX *lcd) {
 }
 
 #if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
-// P4: Read GT911 touch via I2C
-static bool readGT911Touch(uint16_t *x, uint16_t *y) {
-    uint8_t data[8];
-    
-    // Read touch status
+static void gt911ClearStatus() {
     Wire.beginTransmission(GT911_ADDR);
-    Wire.write(GT911_POINT_INFO >> 8);
-    Wire.write(GT911_POINT_INFO & 0xFF);
-    if (Wire.endTransmission() != 0) {
-        return false;
-    }
-    
-    if (Wire.requestFrom(GT911_ADDR, 1) != 1) {
-        return false;
-    }
-    
-    uint8_t touch_num = Wire.read();
-    if (!(touch_num & 0x80) || (touch_num & 0x0F) == 0) {
-        // No valid touch data or no touches
-        // Clear status
-        Wire.beginTransmission(GT911_ADDR);
-        Wire.write(GT911_POINT_INFO >> 8);
-        Wire.write(GT911_POINT_INFO & 0xFF);
-        Wire.write(0x00);
-        Wire.endTransmission();
-        return false;
-    }
-    
-    // Read first touch point coordinates
-    Wire.beginTransmission(GT911_ADDR);
-    Wire.write(GT911_POINT_1 >> 8);
-    Wire.write(GT911_POINT_1 & 0xFF);
-    if (Wire.endTransmission() != 0) {
-        return false;
-    }
-    
-    if (Wire.requestFrom(GT911_ADDR, 6) != 6) {
-        return false;
-    }
-    
-    for (int i = 0; i < 6; i++) {
-        data[i] = Wire.read();
-    }
-    
-    *x = data[1] << 8 | data[0];
-    *y = data[3] << 8 | data[2];
-    
-    // Clear status
-    Wire.beginTransmission(GT911_ADDR);
-    Wire.write(GT911_POINT_INFO >> 8);
-    Wire.write(GT911_POINT_INFO & 0xFF);
-    Wire.write(0x00);
+    Wire.write((uint8_t)(GT911_POINT_INFO >> 8));
+    Wire.write((uint8_t)(GT911_POINT_INFO & 0xFF));
+    Wire.write((uint8_t)0x00);
     Wire.endTransmission();
-    
+}
+
+// false = the controller did not answer. count 0 = answered, no finger down.
+static bool readGT911Points(uint8_t* count, uint16_t* xs, uint16_t* ys, uint8_t max_points) {
+    *count = 0;
+    Wire.beginTransmission(GT911_ADDR);
+    Wire.write((uint8_t)(GT911_POINT_INFO >> 8));
+    Wire.write((uint8_t)(GT911_POINT_INFO & 0xFF));
+    if (Wire.endTransmission() != 0) return false;
+    if (Wire.requestFrom((uint8_t)GT911_ADDR, (uint8_t)1) != 1) return false;
+
+    uint8_t status = Wire.read();
+    uint8_t n = status & 0x0F;
+    if (!(status & 0x80) || n == 0) {
+        gt911ClearStatus();
+        return true;
+    }
+    if (n > max_points) n = max_points;
+    if (n > 5) n = 5;
+
+    Wire.beginTransmission(GT911_ADDR);
+    Wire.write((uint8_t)(GT911_POINT_1 >> 8));
+    Wire.write((uint8_t)(GT911_POINT_1 & 0xFF));
+    if (Wire.endTransmission() != 0) return false;
+    uint8_t need = n * 8;
+    if (Wire.requestFrom((uint8_t)GT911_ADDR, need) != need) {
+        gt911ClearStatus();
+        return false;
+    }
+    for (uint8_t i = 0; i < n; i++) {
+        uint8_t data[8];
+        for (int b = 0; b < 8; b++) data[b] = Wire.read();
+        xs[i] = (uint16_t)(data[1] << 8 | data[0]);
+        ys[i] = (uint16_t)(data[3] << 8 | data[2]);
+    }
+    *count = n;
+    gt911ClearStatus();
+    return true;
+}
+
+static bool readGT911Touch(uint16_t *x, uint16_t *y) {
+    uint8_t n = 0;
+    uint16_t xs[1], ys[1];
+    if (!readGT911Points(&n, xs, ys, 1) || n == 0) return false;
+    *x = xs[0];
+    *y = ys[0];
     return true;
 }
 #endif
 
+const char* touchProductId() {
+    return s_touch_product;
+}
+
+bool touchReadPoints(uint8_t* count, uint16_t* xs, uint16_t* ys, uint8_t max_points) {
+    if (!count || !xs || !ys || max_points == 0) return false;
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+    return readGT911Points(count, xs, ys, max_points);
+#else
+    *count = 0;
+    if (!s_touch_ok) return false;
+    if (touchPoint.pressed && max_points > 0) {
+        xs[0] = touchPoint.x;
+        ys[0] = touchPoint.y;
+        *count = 1;
+    }
+    return true;
+#endif
+}
+
 // LVGL touchpad read callback
 void TouchDriver::my_touchpad_read(lv_indev_t *indev, lv_indev_data_t *data) {
-    uint16_t x, y;
+    uint16_t x = 0, y = 0;
     bool touch_detected = false;
-    
+
+    if (diagConsumePointer(&x, &y, &touch_detected)) {
+        data->point.x = x;
+        data->point.y = y;
+        data->state = touch_detected ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+        if (touch_detected) PowerManager::onUserActivity();
+        return;
+    }
+
 #if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
     // P4: Read GT911 via I2C
     touch_detected = readGT911Touch(&x, &y);

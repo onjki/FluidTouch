@@ -74,8 +74,10 @@ code .
 - `elecrow-crowpanel-7-basic` - Basic hardware (4MB flash, PWM backlight)
 - `elecrow-crowpanel-7-advance-v12` - Advance v1.2 hardware (16MB flash, I2C backlight)
 - `elecrow-crowpanel-7-advance-v13` - Advance v1.3 hardware (16MB flash, I2C backlight)
-- `elecrow-crowpanel-7-p4` - CrowPanel Advance 7" ESP32-P4 (1024×600, MIPI-DSI)
-- `elecrow-crowpanel-101-p4` - CrowPanel Advance 10.1" ESP32-P4 (1024×600, MIPI-DSI)
+- `elecrow-crowpanel-7-p4` - CrowPanel Advance 7" ESP32-P4 rev v1.x (1024×600, MIPI-DSI, 360 MHz)
+- `elecrow-crowpanel-101-p4` - CrowPanel Advance 10.1" ESP32-P4 rev v1.x, including v1.3 (1024×600, MIPI-DSI, 360 MHz)
+- `elecrow-crowpanel-7-p4-r3` - CrowPanel Advance 7" ESP32-P4 rev 3 (400 MHz)
+- `elecrow-crowpanel-101-p4-r3` - CrowPanel Advance 10.1" ESP32-P4 rev 3 (400 MHz)
 
 **Windows PowerShell:**
 ```powershell

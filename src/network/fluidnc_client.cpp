@@ -183,6 +183,7 @@ bool FluidNCClient::connect(const MachineConfig &config) {
         // missed the first $Report/Interval (still mid-mount), we'll resend
         // it from loop() on a state change or via fallback polling.
         activeUart->print("\n");                       // Flush any partial line
+        uartBytesSent += 1;
         sendStartupCommands();
         lastPollingMs = millis() - 1000;
         lastGCodePollMs = millis() - 10000;
@@ -376,6 +377,18 @@ bool FluidNCClient::isEspNowMode() {
 
 uint32_t FluidNCClient::getUartBytesReceived() {
     return uartBytesReceived;
+}
+
+static char lastStatusReport[180] = "";
+
+uint32_t FluidNCClient::uartBytesSent = 0;
+
+uint32_t FluidNCClient::getUartBytesSent() {
+    return uartBytesSent;
+}
+
+const char* FluidNCClient::getLastStatusReport() {
+    return lastStatusReport;
 }
 
 // ============================================================================
@@ -594,6 +607,7 @@ void FluidNCClient::loop() {
         } else if (currentStatus.is_connected || serialLinkLost) {
             if (serialProbeSentMs == 0 && nowMs - serialLastRxMs >= LINK_IDLE_MS) {
                 activeStream->print("?");
+                uartBytesSent += 1;
                 serialProbeSentMs = nowMs;
             } else if (serialProbeSentMs != 0 && nowMs - serialProbeSentMs >= LINK_PROBE_TIMEOUT_MS) {
                 if (!serialLinkLost) {
@@ -620,10 +634,12 @@ void FluidNCClient::loop() {
             uint32_t now = millis();
             if (now - lastPollingMs >= 1000) {
                 activeStream->print("?");
+                uartBytesSent += 1;
                 lastPollingMs = now;
             }
             if (now - lastGCodePollMs >= 10000) {
                 activeStream->print("$G\n");
+                uartBytesSent += 3;
                 lastGCodePollMs = now;
             }
         }
@@ -727,6 +743,7 @@ void FluidNCClient::sendRaw(const char* data) {
     }
     if (activeStream != nullptr) {
         activeStream->print(data);
+        uartBytesSent += strlen(data);
         return;
     }
     webSocket.send(data);
@@ -902,6 +919,7 @@ void FluidNCClient::handleLine(const char* payload) {
     // Parse different message types
     if (payload[0] == '<') {
         // Status report: <Idle|MPos:0.000,0.000,0.000|WPos:0.000,0.000,0.000|...>
+        snprintf(lastStatusReport, sizeof(lastStatusReport), "%s", payload);
         parseStatusReport(payload);
     } else if (strncmp(payload, "[GC:", 4) == 0) {
         // GCode parser state: [GC:G0 G54 G17 G21 G90 G94 M5 M9 T0 F0 S0]

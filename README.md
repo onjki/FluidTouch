@@ -81,7 +81,7 @@ Refer to the **[Development Guide](./docs/development.md)** for additional instr
 - 1024×600 IPS, EK79007 over MIPI-DSI, GT911 touch, 16 MB flash, 32 MB PSRAM
 - Same FluidNC features as the S3 builds (jog, files, macros, probing, A-axis, status). The 800×480 layout is scaled up so Pause and Stop stay large
 - Wi-Fi WebSocket (through the C6) and wired UART. ESP-NOW and USB CDC are not offered on these boards
-- Build environments: `elecrow-crowpanel-7-p4` and `elecrow-crowpanel-101-p4`. See [ESP32-P4 boards](#esp32-p4-boards)
+- Build environments: `elecrow-crowpanel-7-p4` and `elecrow-crowpanel-101-p4` for rev v1.x silicon (360 MHz). Rev 3 boards use the `-p4-r3` environments. See [ESP32-P4 boards](#esp32-p4-boards)
 
 ---
 
@@ -122,28 +122,71 @@ Detailed documentation is available in the [`docs/`](./docs/) folder:
 
 The CrowPanel Advance **7" ESP32-P4** and **10.1" ESP32-P4** are 1024×600 EK79007 MIPI-DSI panels with a GT911 touch controller. Wi-Fi is the onboard ESP32-C6, reached over SDIO (esp-hosted). The two sizes share Elecrow's V1.2 pin map and timing; the build environments differ so the firmware can be identified.
 
-These builds have not been flashed on hardware. Confirm display, touch, Wi-Fi and UART on the bench before relying on them.
+A rev v1.3 10.1" board boots the engineering-silicon image (`elecrow-crowpanel-101-p4`). Display, touch, the C6 link and UART1 have not been confirmed on that panel yet. The diagnostic console below is how to check them from the CH340 port without watching the screen.
+
+### Which chip revision
+
+`esptool.py --chip esp32p4 chip_id` prints the revision, for example `Chip is ESP32-P4 (revision v1.3)`. A rev v1.x image is illegal on a rev 3 chip and the other way around: a rev 3 image boot-loops on v1.3 with `Illegal instruction` at the second-stage bootloader.
+
+| esptool revision | 7" environment | 10.1" environment | CPU |
+| --- | --- | --- | --- |
+| v1.x (including v1.3) | `elecrow-crowpanel-7-p4` | `elecrow-crowpanel-101-p4` | 360 MHz |
+| v3.x | `elecrow-crowpanel-7-p4-r3` | `elecrow-crowpanel-101-p4-r3` | 400 MHz |
+
+Rev v1.x silicon cannot run at 400 MHz. The supported clocks are 360 MHz and 180 MHz. The v1.x environments set `f_cpu` to 360 MHz and use the `esp32-p4-evboard` package (pre-rev3). The `-p4-r3` environments use `esp32-p4_r3-evboard` at 400 MHz.
 
 ### Build and flash
 
-Same PlatformIO toolchain as the ESP32-S3 builds (`pioarduino` 55.03.312-1). The board target is `esp32-p4_r3-evboard` (ESP32-P4 revision 3, 400 MHz), which matches Elecrow's current V2.0 modules (P4 v3.2). The first P4 build rebuilds the Arduino framework for HEX PSRAM and the C6 SDIO pins, so it takes much longer than an S3 build.
+Same PlatformIO toolchain as the ESP32-S3 builds (`pioarduino` 55.03.312-1). The first P4 build for each chip variant rebuilds the Arduino framework for HEX PSRAM and the C6 SDIO pins, so it takes much longer than an S3 build.
 
 ```bash
-pio run -e elecrow-crowpanel-7-p4
-pio run -e elecrow-crowpanel-101-p4
-
-# Flash the matching board (hold BOOT if the ROM download mode does not start)
-pio run -e elecrow-crowpanel-7-p4 -t upload
+# Owner's CrowPanel Advance 10.1" with revision v1.3
 pio run -e elecrow-crowpanel-101-p4 -t upload
+
+# 7" rev v1.x
+pio run -e elecrow-crowpanel-7-p4 -t upload
+
+# Rev 3 only
+pio run -e elecrow-crowpanel-7-p4-r3 -t upload
+pio run -e elecrow-crowpanel-101-p4-r3 -t upload
 ```
 
-A manual flash uses `esptool.py --chip esp32p4`. Use the offsets PlatformIO prints for the bootloader, partition table and `firmware.bin`. The web installer is still the ESP32-S3 installer and does not flash these boards.
+Hold BOOT if the ROM download mode does not start. A manual flash uses `esptool.py --chip esp32p4`. Use the offsets PlatformIO prints for the bootloader, partition table and `firmware.bin`. The web installer is still the ESP32-S3 installer and does not flash these boards.
 
 The C6 must already be running Elecrow's esp-hosted slave firmware (the factory image). This project does not flash the C6. If Wi-Fi never starts, the slave image does not match this host.
 
+### Diagnostic console
+
+The CH340 USB-UART is UART0 at 115200. That is the port used to flash the board (COM9 in the bench notes). `Serial` is this UART. The native USB port is not the console.
+
+Every reply line starts with `DIAG: ` so a script can parse it. The console is line-based and non-blocking. It runs beside LVGL and does not send FluidNC commands. `click`, `tap`, `press`, `release` and `swipe` inject pointer events into the LVGL input device, so they press on-screen buttons and nothing else. Motion still follows the safe-Z rule inside the UI: the console never emits a jog or probe command of its own.
+
+On the ESP32-S3 builds the same console is compiled only when `-DENABLE_DIAG_CONSOLE=1` is set. It stays silent if a saved machine uses UART0, because that UART is the FluidNC link on the S3.
+
+At boot the firmware prints a banner and one `DIAG: PASS` or `DIAG: FAIL` line per subsystem, then `DIAG: ready`.
+
+| Command | What it prints or does |
+| --- | --- |
+| `help` | Command list |
+| `info` | Chip model and revision, CPU MHz, flash size, PSRAM size and free, internal heap free, uptime, firmware version, git hash, LVGL resolution |
+| `status` | Init result for the DSI panel, backlight, GT911 (product id read over I2C), LVGL, Wi-Fi / esp-hosted (C6 firmware version when the link is up), FluidNC UART1, SD |
+| `i2cscan` | Addresses that ACK on the touch bus (SDA 45, SCL 46) |
+| `touch` | Raw GT911 point count and coordinates, plus the product id |
+| `tap x y` | Short press at that pixel |
+| `press x y` | Press and hold until `release` |
+| `release` | Release the held pointer |
+| `swipe x1 y1 x2 y2 ms` | Drag from one point to the other over `ms` milliseconds |
+| `screen` | Current tab name, then each visible clickable widget as `id`, label text and screen coordinates |
+| `click <label-or-id>` | Find a visible clickable widget by label (substring) or pointer id and tap its center |
+| `bl <0-100>` | Backlight level |
+| `perf` | LVGL flush count, last flush size and time, recent frames per second |
+| `wifi` | Link status, IP and RSSI, plus the esp-hosted slave version when the C6 has enumerated |
+| `uart` | Whether UART1 is open, bytes received and sent, last FluidNC status line (`<...>`) |
+| `log on` / `log off` | Application and ESP-IDF log lines. `DIAG:` lines keep printing |
+
 ### Wired UART (preferred)
 
-Debug stays on the USB-C port (`Serial`). FluidNC uses **UART1** on the **HY2.0-4P Crowtail UART** connector. Logic is **3.3 V**. Cross TX and RX. Do not tie the connector's power pin to 5 V.
+FluidNC uses **UART1** on the **HY2.0-4P Crowtail UART** connector. Logic is **3.3 V**. Cross TX and RX. Do not tie the connector's power pin to 5 V. Debug stays on the CH340 UART0 port at 115200 and is not muted when UART1 is connected.
 
 | CrowPanel P4 | MKS TinyBee |
 | --- | --- |
@@ -186,7 +229,7 @@ The 800×480 screens are scaled into the 1024×600 content area (`ui_x` / `ui_y`
 ### What these builds do not do
 
 - **ESP-NOW** is hidden. esp-hosted does not expose the ESP-NOW API on the C6.
-- **USB CDC** is hidden. The native USB port is the debug console, not the CH340 bridge the S3 "USB CDC" mode talks to.
+- **USB CDC** is hidden. On the P4 the CH340 UART0 port is the debug console. The S3 "USB CDC" mode talks to that board's USB serial chip, which is a different connection.
 - **SD / TF upload** is disabled. The slot is on the board, but the published V1.2 lessons do not give a pin map, and guessed pins are not driven.
 - **Screenshots** are disabled. There is no LovyanGFX framebuffer read on the DPI panel.
 - **Display rotation** in Settings does not rotate the MIPI panel. Leave it at 0.
@@ -197,7 +240,7 @@ The 800×480 screens are scaled into the 1024×600 content area (`ui_x` / `ui_y`
 1. Backlight comes up and the UI fills 1024×600 without a clipped Pause or Stop.
 2. Touch lines up in all four corners, including the tab bar.
 3. Wi-Fi joins and the WebSocket status stream moves.
-4. UART1 at 1000000 baud shows status from FluidNC, and the USB serial log still prints.
+4. UART1 at 1000000 baud shows status from FluidNC. `uart` on the CH340 console reports bytes and the last `<...>` line. The same console still answers `info` and `status`.
 
 ---
 
