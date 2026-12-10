@@ -71,6 +71,12 @@ jobs:
       
     - name: Build firmware (Advance v1.2)
       run: platformio run --environment elecrow-crowpanel-7-advance-v12
+
+    - name: Build firmware (CrowPanel 7" ESP32-P4)
+      run: platformio run --environment elecrow-crowpanel-7-p4
+
+    - name: Build firmware (CrowPanel 10.1" ESP32-P4)
+      run: platformio run --environment elecrow-crowpanel-101-p4
         
     - name: Prepare firmware artifacts
       run: |

@@ -60,7 +60,7 @@ Refer to the **[Development Guide](./docs/development.md)** for additional instr
 - I2C Backlight Control (STC8H1K28)
 - Internal battery connector (JST PH 2.0mm 2-pin)
 - Optional acrylic case with battery compartment (supports ~1200mAh LiPo batteries), or a [3D printed case](./hardware/case/) with room for much larger batteries, plus a matching [table stand](./hardware/stand/)
-- ⚠️ **ESP32-S3 ONLY** - ESP32-P4 versions are NOT supported
+- ESP32-S3 Advance boards only. The ESP32-P4 Advance panels are a separate build (below)
 - **Hardware Versions 1.2 through 1.5 Supported**
   - **All versions:** DIP switches S0 and S1 must both be set to position 1
   - **Version 1.2:** ⚠️ Untested and may no longer be supported in a future release - use v1.2 firmware from web installer
@@ -75,6 +75,13 @@ Refer to the **[Development Guide](./docs/development.md)** for additional instr
 - PWM Backlight Control
 - External battery connector
 - [Buy on Elecrow ↗](https://www.awin1.com/cread.php?awinmid=82721&awinaffid=2663106&ued=https%3A%2F%2Fwww.elecrow.com%2Fesp32-display-7-inch-hmi-display-rgb-tft-lcd-touch-screen-support-lvgl.html) *(affiliate link)*
+
+**Elecrow CrowPanel Advance 7" and 10.1" ESP32-P4**
+- ESP32-P4 plus an onboard ESP32-C6-MINI-1 for Wi-Fi 6 (the P4 has no radio of its own)
+- 1024×600 IPS, EK79007 over MIPI-DSI, GT911 touch, 16 MB flash, 32 MB PSRAM
+- Same FluidNC features as the S3 builds (jog, files, macros, probing, A-axis, status). The 800×480 layout is scaled up so Pause and Stop stay large
+- Wi-Fi WebSocket (through the C6) and wired UART. ESP-NOW and USB CDC are not offered on these boards
+- Build environments: `elecrow-crowpanel-7-p4` and `elecrow-crowpanel-101-p4`. See [ESP32-P4 boards](#esp32-p4-boards)
 
 ---
 
@@ -108,6 +115,89 @@ Detailed documentation is available in the [`docs/`](./docs/) folder:
 4. Click the "Save" button.
 5. Click the "Done" button.
 6. Click on the created machine.
+
+---
+
+## ESP32-P4 boards
+
+The CrowPanel Advance **7" ESP32-P4** and **10.1" ESP32-P4** are 1024×600 EK79007 MIPI-DSI panels with a GT911 touch controller. Wi-Fi is the onboard ESP32-C6, reached over SDIO (esp-hosted). The two sizes share Elecrow's V1.2 pin map and timing; the build environments differ so the firmware can be identified.
+
+These builds have not been flashed on hardware. Confirm display, touch, Wi-Fi and UART on the bench before relying on them.
+
+### Build and flash
+
+Same PlatformIO toolchain as the ESP32-S3 builds (`pioarduino` 55.03.312-1). The first P4 build rebuilds the Arduino framework for HEX PSRAM and the C6 SDIO pins, so it takes much longer than an S3 build.
+
+```bash
+pio run -e elecrow-crowpanel-7-p4
+pio run -e elecrow-crowpanel-101-p4
+
+# Flash the matching board (hold BOOT if the ROM download mode does not start)
+pio run -e elecrow-crowpanel-7-p4 -t upload
+pio run -e elecrow-crowpanel-101-p4 -t upload
+```
+
+A manual flash uses `esptool.py --chip esp32p4`. Use the offsets PlatformIO prints for the bootloader, partition table and `firmware.bin`. The web installer is still the ESP32-S3 installer and does not flash these boards.
+
+The C6 must already be running Elecrow's esp-hosted slave firmware (the factory image). This project does not flash the C6. If Wi-Fi never starts, the slave image does not match this host.
+
+### Wired UART (preferred)
+
+Debug stays on the USB-C port (`Serial`). FluidNC uses **UART1** on the **HY2.0-4P Crowtail UART** connector. Logic is **3.3 V**. Cross TX and RX. Do not tie the connector's power pin to 5 V.
+
+| CrowPanel P4 | MKS TinyBee |
+| --- | --- |
+| TX GPIO47 | RX GPIO16 |
+| RX GPIO48 | TX GPIO17 |
+| GND | GND |
+
+FluidTouch's UART baud default is 1000000. On the TinyBee, FluidNC v4.1.1:
+
+```yaml
+uart1:
+  txd_pin: gpio.17   # to the panel RX (GPIO48)
+  rxd_pin: gpio.16   # from the panel TX (GPIO47)
+  baud: 1000000
+  mode: 8N1
+
+uart_channel1:
+  uart_num: 1
+  report_interval_ms: 75
+```
+
+Pins are `UART1_EXTRA_GPIO_TXD` 47 and `UART1_EXTRA_GPIO_RXD` 48 from Elecrow's V1.2 Lesson04 `board_config.h`, which is the same file in the 7" and 10.1" example repos. V2.0 of the panel changes the audio codec and RTC; a UART pin table for V2.0 was not in the published examples. Check the silkscreen on a V2.0 board before wiring it.
+
+### Display, touch and backlight
+
+From Elecrow Lesson07 `board_config.h` (identical hash in the 7" and 10.1" V1.2 trees):
+
+| Signal | GPIO |
+| --- | --- |
+| LCD reset | 41 |
+| Backlight PWM, 30 kHz, active high | 31 |
+| Touch SDA / SCL | 45 / 46 |
+| Touch reset / INT | 40 / 42 |
+| GT911 address | 0x5D (INT held low during reset) |
+
+DPI timing is Elecrow's: 51 MHz, hsync 70/160/160, vsync 10/23/21. MIPI data and clock are dedicated package pins, not GPIO-matrix pins. The MIPI PHY LDO is channel 3 at 2.5 V, which is what Espressif's P4 DSI examples use.
+
+The 800×480 screens are scaled into the 1024×600 content area (`ui_x` / `ui_y`). On the S3 builds those helpers are identity, so the existing layout does not move. Pause and Stop scale with the rest of the controls.
+
+### What these builds do not do
+
+- **ESP-NOW** is hidden. esp-hosted does not expose the ESP-NOW API on the C6.
+- **USB CDC** is hidden. The native USB port is the debug console, not the CH340 bridge the S3 "USB CDC" mode talks to.
+- **SD / TF upload** is disabled. The slot is on the board, but the published V1.2 lessons do not give a pin map, and guessed pins are not driven.
+- **Screenshots** are disabled. There is no LovyanGFX framebuffer read on the DPI panel.
+- **Display rotation** in Settings does not rotate the MIPI panel. Leave it at 0.
+- The S3 XIP-from-PSRAM option is not set. PSRAM on these boards is HEX.
+
+### Check on the bench
+
+1. Backlight comes up and the UI fills 1024×600 without a clipped Pause or Stop.
+2. Touch lines up in all four corners, including the tab bar.
+3. Wi-Fi joins and the WebSocket status stream moves.
+4. UART1 at 1000000 baud shows status from FluidNC, and the USB serial log still prints.
 
 ---
 

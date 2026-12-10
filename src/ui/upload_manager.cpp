@@ -67,8 +67,13 @@ bool UploadManager::ensureDirectoryExists(const String& machineIP, const char* e
 
 bool UploadManager::init() {
     Serial.println("[UploadManager] Initializing SD card...");
-    
-#ifdef HARDWARE_ADVANCE
+
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+    // Elecrow's published V1.2 lessons do not document the TF slot pinout.
+    // Skip the mount rather than drive guessed SDMMC pins.
+    Serial.println("[UploadManager] TF slot pinout is not in Elecrow's published examples; SD upload is disabled on this board");
+    return false;
+#elif defined(HARDWARE_ADVANCE)
     Serial.println("[UploadManager] Advance: SPI mode (MOSI=6, MISO=4, CLK=5, CS=0/GND)");
     // CS is GPIO 0 per Elecrow example, though physically tied to GND
     SPI.begin(SD_CLK, SD_MISO, SD_MOSI, SD_CS);

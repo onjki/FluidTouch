@@ -19,24 +19,38 @@
 
 // Hardware-specific pin configurations
 #if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
-// CrowPanel Advance 7" / 10.1" ESP32-P4
-// Both boards share the same pinout and display resolution (1024x600)
-// Official specs: https://github.com/Elecrow-RD/CrowPanel-Advanced-7inch-ESP32-P4-HMI-AI-Display-1024x600-IPS-Touch-Screen
-#define LCD_RST_PIN   41
-#define LCD_BL_PIN    31  // PWM backlight control
-#define LCD_BL_POWER  29  // Backlight power enable (HIGH = ON)
+// CrowPanel Advance 7" and 10.1" ESP32-P4.
+// Both sizes are 1024x600 EK79007 MIPI-DSI + GT911. Elecrow's Lesson07
+// board_config.h is identical for the two boards (same file hash in the
+// 7" and 10.1" example repos, hardware V1.2):
+//   https://github.com/Elecrow-RD/CrowPanel-Advanced-7inch-ESP32-P4-HMI-AI-Display-1024x600-IPS-Touch-Screen
+//   example/V1.2/Arduino_Code/Lesson07-Turn_on_the_screen/board_config.h
+#define LCD_RST_PIN    41
+#define LCD_BL_PIN     31   // PWM backlight, active high
+#define LCD_BL_PWM_HZ  30000
+
+// Elecrow DPI timing (Lesson07 board_config.h), not the Waveshare 7B timings
+#define LCD_DPI_MHZ  51
+#define LCD_HPW      70
+#define LCD_HBP      160
+#define LCD_HFP      160
+#define LCD_VPW      10
+#define LCD_VBP      23
+#define LCD_VFP      21
 
 #define TOUCH_SDA  45
 #define TOUCH_SCL  46
 #define TOUCH_RST  40
 #define TOUCH_INT  42
 
-// UART pins for wired connection to FluidNC
-// Using GPIO header pins (safe, not used by display/touch/wireless)
-// User should connect: P4 TX (GPIO 2) -> FluidNC RX, P4 RX (GPIO 3) -> FluidNC TX
-// Voltage level: 3.3V (compatible with FluidNC UART)
-#define UART_TX_PIN 2
-#define UART_RX_PIN 3
+// Wired FluidNC link: Elecrow UART1 on the HY2.0-4P Crowtail UART connector.
+// example/V1.2/Arduino_Code/Lesson04-Serial_port_usage/board_config.h
+//   UART1_EXTRA_GPIO_TXD 47
+//   UART1_EXTRA_GPIO_RXD 48
+// 3.3 V logic. Cross over: panel TX -> controller RX, panel RX -> controller TX.
+#define UART_TX_PIN 47
+#define UART_RX_PIN 48
+#define UART_PORT   1
 
 #elif defined(HARDWARE_ADVANCE)
 // CrowPanel 7" Advance - per Elecrow example code
@@ -62,12 +76,22 @@
 #define GT911_CONFIG_REG  0x8047
 #define GT911_PRODUCT_ID  0x8140
 
-// UI Layout constants
+// UI Layout constants. The 1024x600 panels get a slightly taller bar so the
+// Pause / Stop controls stay easy to hit.
+#if SCREEN_HEIGHT > 480
+#define STATUS_BAR_HEIGHT 72
+#define TAB_BUTTON_HEIGHT 72
+#else
 #define STATUS_BAR_HEIGHT 60
 #define TAB_BUTTON_HEIGHT 60
+#endif
 
 // Display buffer configuration
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+#define BUFFER_LINES 120  // Partial stripe; the DPI panel keeps its own full framebuffer in PSRAM
+#else
 #define BUFFER_LINES 480  // Full screen buffer for smooth rendering (with 8MB PSRAM available)
+#endif
 
 // Timing constants
 #define SPLASH_DURATION_MS 2500
@@ -77,19 +101,18 @@
 #define PREFS_NAMESPACE "fluidtouch"        // Machine configurations
 #define PREFS_SYSTEM_NAMESPACE "ft_system"  // System flags (clean_shutdown, etc.)
 
-// Screenshot server configuration
+// Screenshot server. The P4 path has no LovyanGFX readRect, and the DPI
+// framebuffer is written by LVGL's flush, so screenshots are disabled there.
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+#define ENABLE_SCREENSHOT_SERVER false
+#else
 #define ENABLE_SCREENSHOT_SERVER true
+#endif
 
 // SD Card Configuration
 #if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
-// P4: 4-bit SDMMC mode
-#define SD_MMC_CLK  43
-#define SD_MMC_CMD  44
-#define SD_MMC_D0   39
-#define SD_MMC_D1   40
-#define SD_MMC_D2   41
-#define SD_MMC_D3   42
-// No SD card present indicators - P4 boards don't expose these
+// The TF slot is on the board, but Elecrow's published V1.2 lessons do not
+// include an SD pin map. Leave the SPI pins unused so we don't drive a guess.
 #define SD_MOSI  -1
 #define SD_MISO  -1
 #define SD_CLK   -1

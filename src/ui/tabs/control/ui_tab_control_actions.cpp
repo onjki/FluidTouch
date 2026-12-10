@@ -4,6 +4,7 @@
 #include "ui/wcs_config.h"
 #include "network/fluidnc_client.h"
 #include "config.h"
+#include "ui/ui_scale.h"
 
 // Static member initialization
 lv_obj_t *UITabControlActions::btn_pause = nullptr;
@@ -16,22 +17,22 @@ uint32_t UITabControlActions::last_trigger_y_ms = 0;
 uint32_t UITabControlActions::last_trigger_z_ms = 0;
 
 void UITabControlActions::create(lv_obj_t *tab) {
-    const int col_width = 180;
-    const int col_spacing = 40;  // Increased from 20 to 40 (20px more per gap = 40px total)
-    const int left_col_x = 10;
+    const int col_width = ui_x(180);
+    const int col_spacing = ui_x(40);  // Increased from 20 to 40 (20px more per gap = 40px total)
+    const int left_col_x = ui_x(10);
     const int middle_col_x = left_col_x + col_width + col_spacing;
     const int right_col_x = middle_col_x + col_width + col_spacing;
-    const int btn_height = 55;  // Uniform button height
-    const int spacing = 8;     // Vertical spacing between buttons
+    const int btn_height = ui_y(55);  // Uniform button height
+    const int spacing = ui_y(8);     // Vertical spacing between buttons
     
     // ========== LEFT COLUMN: Control Buttons ==========
     lv_obj_t *control_label = lv_label_create(tab);
     lv_label_set_text(control_label, "CONTROL");
     lv_obj_set_style_text_font(control_label, &lv_font_montserrat_18, 0);
     lv_obj_set_style_text_color(control_label, UITheme::TEXT_DISABLED, 0);
-    lv_obj_set_pos(control_label, left_col_x, 10);
+    lv_obj_set_pos(control_label, left_col_x, ui_y(10));
     
-    int y_pos = 40;
+    int y_pos = ui_y(40);
     
     btn_pause = lv_button_create(tab);
     lv_obj_set_size(btn_pause, col_width, btn_height);
@@ -85,9 +86,9 @@ void UITabControlActions::create(lv_obj_t *tab) {
     lv_label_set_text(home_label, "HOME AXIS");
     lv_obj_set_style_text_font(home_label, &lv_font_montserrat_18, 0);
     lv_obj_set_style_text_color(home_label, UITheme::TEXT_DISABLED, 0);
-    lv_obj_set_pos(home_label, middle_col_x, 10);
+    lv_obj_set_pos(home_label, middle_col_x, ui_y(10));
     
-    y_pos = 40;
+    y_pos = ui_y(40);
     
     // Home X (conditional on X-axis enabled)
     if (UICommon::isXAxisEnabled()) {
@@ -150,9 +151,9 @@ void UITabControlActions::create(lv_obj_t *tab) {
     lv_label_set_text(zero_label, "ZERO AXIS");
     lv_obj_set_style_text_font(zero_label, &lv_font_montserrat_18, 0);
     lv_obj_set_style_text_color(zero_label, UITheme::TEXT_DISABLED, 0);
-    lv_obj_set_pos(zero_label, right_col_x, 10);
+    lv_obj_set_pos(zero_label, right_col_x, ui_y(10));
     
-    y_pos = 40;
+    y_pos = ui_y(40);
     
     // Zero X (conditional on X-axis enabled)
     if (UICommon::isXAxisEnabled()) {

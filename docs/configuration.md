@@ -131,6 +131,30 @@ uart_channel2:
 - Turning on **Load this machine at startup** is recommended, so the display connects as soon as it's powered.
 - If FluidNC stops answering (cable unplugged, FluidNC restarted), FluidTouch shows OFFLINE within about 35 seconds and reconnects by itself when FluidNC answers again. To reconnect at once, tap the machine name in the status bar and choose **Reconnect**.
 
+### UART on the CrowPanel ESP32-P4
+
+The 7" and 10.1" P4 panels use a different connector from the S3 Advance. Debug stays on the USB-C port. The FluidNC link is **UART1** on the **HY2.0-4P Crowtail UART** connector (3.3 V). Cross TX and RX. Do not connect the panel's 5 V pin to a 5 V UART.
+
+| CrowPanel P4 | MKS TinyBee (FluidNC uart1) |
+| --- | --- |
+| TX GPIO47 | RX GPIO16 |
+| RX GPIO48 | TX GPIO17 |
+| GND | GND |
+
+```yaml
+uart1:
+  txd_pin: gpio.17   # to the panel's RX (GPIO48)
+  rxd_pin: gpio.16   # from the panel's TX (GPIO47)
+  baud: 1000000
+  mode: 8N1
+
+uart_channel1:
+  uart_num: 1
+  report_interval_ms: 75
+```
+
+Pin numbers are from Elecrow's V1.2 Lesson04 `board_config.h` (`UART1_EXTRA_GPIO_TXD` 47, `UART1_EXTRA_GPIO_RXD` 48). The same file is published for the 7" and the 10.1". V2.0 of the board changes the audio codec and RTC; a UART pin table for V2.0 was not in the published examples, so confirm the silkscreen before wiring a V2.0 panel. ESP-NOW is not available: Wi-Fi is the onboard C6 through esp-hosted. The TF card slot's pinout is not in those examples, so SD upload is disabled.
+
 ### USB CDC
 
 A wired connection from the display's USB-C jack to FluidNC's USB host port (ESP32-S3 controllers). FluidNC talks to the display's on-board USB serial chip (CH340).

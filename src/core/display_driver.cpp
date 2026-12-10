@@ -9,6 +9,8 @@
 #include <driver/ledc.h>
 #include <esp_cache.h>
 #include <esp_lcd_mipi_dsi.h>
+#include <esp_ldo_regulator.h>
+#include <esp_idf_version.h>
 #include <string.h>
 #else
 // ESP32-S3 uses LovyanGFX
@@ -499,14 +501,8 @@ static esp_err_t initBacklightLedc() {
         return ESP_OK;
     }
 
-    // Configure backlight power enable pin (GPIO 29)
-    gpio_config_t pwr_cfg = {};
-    pwr_cfg.pin_bit_mask = (1ULL << LCD_BL_POWER);
-    pwr_cfg.mode = GPIO_MODE_OUTPUT;
-    gpio_config(&pwr_cfg);
-    gpio_set_level((gpio_num_t)LCD_BL_POWER, 1); // Enable backlight power
-
-    // Configure PWM for brightness control (GPIO 31)
+    // Elecrow Lesson07 drives the backlight with PWM on GPIO 31 only
+    // (30 kHz, active high). No separate backlight-power GPIO is in that example.
     ledc_channel_config_t bl_ch = {};
     bl_ch.gpio_num = (gpio_num_t)LCD_BL_PIN;
     bl_ch.speed_mode = LEDC_LOW_SPEED_MODE;
@@ -521,7 +517,7 @@ static esp_err_t initBacklightLedc() {
     bl_timer.speed_mode = LEDC_LOW_SPEED_MODE;
     bl_timer.duty_resolution = LEDC_TIMER_10_BIT;
     bl_timer.timer_num = BL_LEDC_TIMER;
-    bl_timer.freq_hz = 5000;
+    bl_timer.freq_hz = LCD_BL_PWM_HZ;
     bl_timer.clk_cfg = LEDC_AUTO_CLK;
 
     esp_err_t err = ledc_timer_config(&bl_timer);
@@ -588,17 +584,21 @@ bool DisplayDriver::init() {
     esp_lcd_dpi_panel_config_t dpi_cfg = {};
     dpi_cfg.virtual_channel = 0;
     dpi_cfg.dpi_clk_src = MIPI_DSI_DPI_CLK_SRC_DEFAULT;
-    dpi_cfg.dpi_clock_freq_mhz = 52;
+    dpi_cfg.dpi_clock_freq_mhz = LCD_DPI_MHZ;
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(6, 0, 0)
+    dpi_cfg.in_color_format = LCD_COLOR_FMT_RGB565;
+#else
     dpi_cfg.pixel_format = LCD_COLOR_PIXEL_FORMAT_RGB565;
+#endif
     dpi_cfg.num_fbs = 1;
     dpi_cfg.video_timing.h_size = SCREEN_WIDTH;
     dpi_cfg.video_timing.v_size = SCREEN_HEIGHT;
-    dpi_cfg.video_timing.hsync_pulse_width = 10;
-    dpi_cfg.video_timing.hsync_back_porch = 160;
-    dpi_cfg.video_timing.hsync_front_porch = 160;
-    dpi_cfg.video_timing.vsync_pulse_width = 1;
-    dpi_cfg.video_timing.vsync_back_porch = 23;
-    dpi_cfg.video_timing.vsync_front_porch = 12;
+    dpi_cfg.video_timing.hsync_pulse_width = LCD_HPW;
+    dpi_cfg.video_timing.hsync_back_porch = LCD_HBP;
+    dpi_cfg.video_timing.hsync_front_porch = LCD_HFP;
+    dpi_cfg.video_timing.vsync_pulse_width = LCD_VPW;
+    dpi_cfg.video_timing.vsync_back_porch = LCD_VBP;
+    dpi_cfg.video_timing.vsync_front_porch = LCD_VFP;
     dpi_cfg.flags.use_dma2d = false;
 
     // Create EK79007 vendor config
@@ -654,8 +654,8 @@ bool DisplayDriver::init() {
     // Initialize LVGL
     lv_init();
     
-    // Allocate LVGL draw buffers in PSRAM (dual buffering)
-    uint32_t buf_lines = SCREEN_HEIGHT;  // Full screen buffer
+    // Partial stripes in PSRAM. The panel's own DPI framebuffer is full-frame.
+    uint32_t buf_lines = BUFFER_LINES;
     uint32_t buf_bytes = (uint32_t)SCREEN_WIDTH * buf_lines * sizeof(uint16_t);
 
     disp_draw_buf = (lv_color_t*)heap_caps_aligned_alloc(128, buf_bytes, MALLOC_CAP_SPIRAM);
@@ -757,8 +757,6 @@ void DisplayDriver::setBacklightOff() {
 void DisplayDriver::powerDown() {
     Serial.println("DisplayDriver: Powering down display for deep sleep...");
     setBacklightOff();
-    // Turn off backlight power
-    gpio_set_level((gpio_num_t)LCD_BL_POWER, 0);
 }
 
 void DisplayDriver::setRotation(uint8_t rotation) {

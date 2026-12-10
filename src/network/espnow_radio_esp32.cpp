@@ -1,6 +1,40 @@
 // ESP32 ESP-NOW radio. The simulator's version is sim/src/espnow_radio_udp.cpp.
 #ifndef FLUIDTOUCH_SIM
 
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+// The CrowPanel P4's radio is an ESP32-C6 reached over esp-hosted. ESP-NOW is
+// a local-radio API and is not available through that host link.
+#include "config.h"
+#include "debug_log.h"
+#include "network/espnow_radio.h"
+
+namespace {
+
+class P4EspNowUnavailable : public EspNowRadio {
+public:
+    bool begin(const uint8_t[16]) override {
+        LOG_PRINTLN("[ESP-NOW] Unavailable on CrowPanel P4: Wi-Fi is the onboard ESP32-C6 via esp-hosted, which does not expose ESP-NOW.");
+        return false;
+    }
+    void localMac(uint8_t mac[6]) override {
+        for (int i = 0; i < 6; i++) mac[i] = 0;
+    }
+    bool setChannel(uint8_t) override { return false; }
+    bool setPeer(const uint8_t[6], const uint8_t*) override { return false; }
+    void removePeer(const uint8_t[6]) override {}
+    bool send(const uint8_t[6], const void*, size_t) override { return false; }
+    bool receive(EspNowFrame&) override { return false; }
+};
+
+}  // namespace
+
+EspNowRadio& espnowPlatformRadio() {
+    static P4EspNowUnavailable radio;
+    return radio;
+}
+
+#else  // native ESP32 radio
+
 #include <WiFi.h>
 #include <esp_now.h>
 #include <esp_wifi.h>
@@ -145,4 +179,5 @@ EspNowRadio& espnowPlatformRadio() {
     return radio;
 }
 
+#endif  // native ESP32 radio
 #endif  // FLUIDTOUCH_SIM

@@ -65,7 +65,11 @@ void setup()
         Serial.begin(115200);
     }
     delay(1000);
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+    Serial.println("\n\n=== FluidTouch - LVGL 9 on CrowPanel ESP32-P4 ===");
+#else
     Serial.println("\n\n=== FluidTouch - LVGL 9 with LovyanGFX ===");
+#endif
     Serial.printf("Free heap: %d bytes\n", ESP.getFreeHeap());
     Serial.printf("PSRAM size: %d bytes\n", ESP.getPsramSize());
     Serial.printf("Free PSRAM: %d bytes\n", ESP.getFreePsram());
