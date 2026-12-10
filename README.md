@@ -137,9 +137,9 @@ Rev v1.x silicon cannot run at 400 MHz. The supported clocks are 360 MHz and 180
 
 ### Build and flash
 
-Same PlatformIO toolchain as the ESP32-S3 builds (`pioarduino` 55.03.312-1). The first P4 build for each chip variant rebuilds the Arduino framework for HEX PSRAM, so it takes much longer than an S3 build.
+Same PlatformIO toolchain as the ESP32-S3 builds (`pioarduino` 55.03.312-1). The P4 environments do not set `custom_sdkconfig`. A framework rebuild replaces esp-hosted and esp_wifi_remote, and those rebuilt libraries fail `esp_wifi_init()` with `ESP_ERR_INVALID_ARG` (hosted stays down, a scan returns `n=-2`). The prebuilt libraries connect: on the rev v1.3 10.1" board that image joined an access point at RSSI -42, and the credentials survived reset.
 
-The prebuilt esp-hosted library ignores SDIO pin options in `custom_sdkconfig` and keeps the EV-board wiring (D0–D3 on GPIO 14–17, reset on GPIO 54). `setup()` calls `WiFi.setPins(18, 19, 17, 16, 15, 14, 54)` and pulses the C6 enable, GPIO 32, active low. That is the link that scanned and joined an access point on the 10.1" board. A CMD53 timeout (`0x107`) followed by an esp-hosted restart means those pins were not applied before Wi-Fi started.
+The prebuilt library still uses the EV-board SDIO pins (D0–D3 on GPIO 14–17, reset on GPIO 54). `setup()` calls `WiFi.setPins(18, 19, 17, 16, 15, 14, 54)` and pulses the C6 enable, GPIO 32, active low. The S3 environments keep `CONFIG_SPIRAM_XIP_FROM_PSRAM` so the RGB panel DMA is not starved by flash fetches.
 
 ```bash
 # Owner's CrowPanel Advance 10.1" with revision v1.3
@@ -183,6 +183,10 @@ At boot the firmware prints a banner and one `DIAG: PASS` or `DIAG: FAIL` line p
 | `bl <0-100>` | Backlight level |
 | `perf` | LVGL flush count, last flush size and time, recent frames per second |
 | `wifi` | Link status, IP and RSSI, plus the esp-hosted slave version when the C6 has enumerated |
+| `machines` | Configured slots. The password is not printed, only its length |
+| `wifiset <slot> <ssid> <password>` | Store Wi-Fi credentials in an existing slot. The reply does not include the password |
+| `wifiscan` | Hosted SDIO pins, then the number of access points found |
+| `wifitest <slot>` | Join using the slot's saved credentials and report IP and RSSI |
 | `uart` | Whether UART1 is open, bytes received and sent, last FluidNC status line (`<...>`) |
 | `log on` / `log off` | Application and ESP-IDF log lines. `DIAG:` lines keep printing |
 | `rot` | Stored display rotation in degrees (`display_rot` × 90) |

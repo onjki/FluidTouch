@@ -8,6 +8,7 @@
 #include "core/display_driver.h"
 #include "core/touch_driver.h"
 #include "network/fluidnc_client.h"
+#include "ui/machine_config.h"
 #include "ui/ui_common.h"
 #include "ui/upload_manager.h"
 
@@ -20,6 +21,7 @@
 #include <esp_log.h>
 #include <lvgl.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <Wire.h>
 #include "sdkconfig.h"
@@ -252,6 +254,10 @@ void cmdHelp() {
     reply("bl <0-100>");
     reply("perf");
     reply("wifi");
+    reply("machines");
+    reply("wifiset <slot> <ssid> <password>");
+    reply("wifiscan");
+    reply("wifitest <slot>");
     reply("uart");
     reply("log on|off");
     reply("rot");
@@ -407,6 +413,83 @@ void cmdWifi() {
     }
 }
 
+// machines: list configured machine slots. The Wi-Fi password is never printed, only its length.
+void cmdMachines() {
+    for (int i = 0; i < MAX_MACHINES; i++) {
+        MachineConfig mc;
+        if (!MachineConfigManager::getMachine(i, mc)) continue;
+        replyf("machines slot=%d name=%s type=%d ssid=%s pwd_len=%u url=%s port=%u", i, mc.name, (int)mc.connection_type,
+               mc.ssid, (unsigned)strlen(mc.password), mc.fluidnc_url, (unsigned)mc.websocket_port);
+    }
+    reply("machines done");
+}
+
+// wifiset <slot> <ssid> <password...>
+// Writes the SSID and password into an existing machine slot (the same fields the UI saves).
+// The password is never echoed or logged by this command.
+void cmdWifiSet(const char* args) {
+    while (*args == ' ') args++;
+    char* end = nullptr;
+    long slot = strtol(args, &end, 10);
+    if (end == args || slot < 0 || slot >= MAX_MACHINES) { reply("wifiset FAIL usage: wifiset <slot> <ssid> <password>"); return; }
+    args = end;
+    while (*args == ' ') args++;
+    const char* sp = strchr(args, ' ');
+    if (!sp || sp == args) { reply("wifiset FAIL usage: wifiset <slot> <ssid> <password>"); return; }
+    size_t ssid_len = (size_t)(sp - args);
+    const char* pw = sp + 1;
+    size_t pw_len = strlen(pw);
+    MachineConfig mc;
+    if (!MachineConfigManager::getMachine((int)slot, mc)) { reply("wifiset FAIL slot not configured"); return; }
+    if (ssid_len >= sizeof(mc.ssid) || pw_len >= sizeof(mc.password)) { reply("wifiset FAIL too long"); return; }
+    memset(mc.ssid, 0, sizeof(mc.ssid));
+    memcpy(mc.ssid, args, ssid_len);
+    memset(mc.password, 0, sizeof(mc.password));
+    memcpy(mc.password, pw, pw_len);
+    mc.connection_type = CONN_WIFI;
+    MachineConfigManager::saveMachine((int)slot, mc);
+    MachineConfigManager::reloadMachines();
+    replyf("wifiset OK slot=%ld ssid=%s pwd_len=%u", slot, mc.ssid, (unsigned)pw_len);
+}
+
+static volatile int s_last_disc_reason = -1;
+
+void reportHostedPins(const char* cmd) {
+#if defined(CONFIG_ESP_HOSTED_ENABLED) || defined(CONFIG_ESP_HOSTED_ENABLE_BT_NIMBLE)
+    int8_t a, b, c, d, e, f, g;
+    hostedGetPins(&a, &b, &c, &d, &e, &f, &g);
+    replyf("%s pins clk=%d cmd=%d d0=%d d1=%d d2=%d d3=%d rst=%d", cmd, a, b, c, d, e, f, g);
+#else
+    (void)cmd;
+#endif
+}
+
+// wifitest <slot>: connect with the slot's saved credentials and report the result (no password output)
+void cmdWifiTest(const char* args) {
+    while (*args == ' ') args++;
+    int slot = atoi(args);
+    MachineConfig mc;
+    if (!MachineConfigManager::getMachine(slot, mc)) { reply("wifitest FAIL slot not configured"); return; }
+    s_last_disc_reason = -1;
+    reportHostedPins("wifitest");
+    WiFi.mode(WIFI_STA);
+    WiFi.setAutoReconnect(false);
+    WiFi.begin(mc.ssid, mc.password);
+    for (int i = 0; i < 40 && WiFi.status() != WL_CONNECTED; i++) delay(500);
+    if (WiFi.status() == WL_CONNECTED) {
+        replyf("wifitest PASS ssid=%s ip=%s rssi=%d", mc.ssid, WiFi.localIP().toString().c_str(), WiFi.RSSI());
+    } else {
+        replyf("wifitest FAIL ssid=%s status=%d disc_reason=%d", mc.ssid, (int)WiFi.status(), (int)s_last_disc_reason);
+    }
+}
+
+void cmdWifiScan() {
+    reportHostedPins("wifiscan");
+    WiFi.mode(WIFI_STA);
+    int n = WiFi.scanNetworks();
+    replyf("wifiscan n=%d", n);
+}
+
 void cmdUart() {
     if (!FluidNCClient::isSerialMode()) {
         reply("uart SKIP not open");
@@ -503,6 +586,10 @@ void dispatch(char* line) {
     else if (strcmp(line, "bl") == 0) cmdBl(args);
     else if (strcmp(line, "perf") == 0) cmdPerf();
     else if (strcmp(line, "wifi") == 0) cmdWifi();
+    else if (strcmp(line, "machines") == 0) cmdMachines();
+    else if (strcmp(line, "wifiset") == 0) cmdWifiSet(args);
+    else if (strcmp(line, "wifiscan") == 0) cmdWifiScan();
+    else if (strcmp(line, "wifitest") == 0) cmdWifiTest(args);
     else if (strcmp(line, "uart") == 0) cmdUart();
     else if (strcmp(line, "log") == 0) cmdLog(args);
     else if (strcmp(line, "rot") == 0) cmdRot(args);
