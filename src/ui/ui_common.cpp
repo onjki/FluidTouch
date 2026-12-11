@@ -1291,12 +1291,23 @@ void UICommon::checkConnectionTimeout() {
             char error_msg[300];
             if (config.connection_type == CONN_UART) {
                 uint32_t rxBytes = FluidNCClient::getUartBytesReceived();
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+                // P4: the wired link is UART1 on the Crowtail UART connector
+                snprintf(error_msg, sizeof(error_msg),
+                        "Could not connect to machine:\n%s\n\nUART1: TX=%d RX=%d @ %d baud\n"
+                        "Bytes received: %d   Bytes sent: %d\n\n"
+                        "0 received: check GND, TX>RX cross, FluidNC uart.\n"
+                        "Received but offline: check baud rate.",
+                        config.name, UART_TX_PIN, UART_RX_PIN, (int)config.uart_baud_rate, (int)rxBytes,
+                        (int)FluidNCClient::getUartBytesSent());
+#else
                 snprintf(error_msg, sizeof(error_msg),
                         "Could not connect to machine:\n%s\n\nUART0 header: TX=43, RX=44 @ %d baud\n"
                         "Bytes received: %d\n\n"
                         "Check wiring (TX>RX cross) and baud rate,\n"
                         "and that USB-C is unplugged.",
                         config.name, (int)config.uart_baud_rate, (int)rxBytes);
+#endif
             } else if (config.connection_type == CONN_USB_CDC) {
                 uint32_t rxBytes = FluidNCClient::getUartBytesReceived();
                 snprintf(error_msg, sizeof(error_msg),
