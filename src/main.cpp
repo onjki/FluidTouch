@@ -9,6 +9,8 @@
 #include "core/touch_driver.h"       // Touch driver module
 #include "core/power_manager.h"      // Power management module
 #include "network/screenshot_server.h"  // Screenshot web server
+#include "network/web_log.h"            // Debug-UART ring mirrored to the web log
+#include "network/web_service.h"        // Log viewer and OTA on port 80
 #include "network/fluidnc_client.h"     // FluidNC WebSocket client
 #include "ui/ui_theme.h"        // UI theme colors
 #include "ui/ui_splash.h"       // Splash screen module
@@ -82,6 +84,8 @@ void setup()
         Serial.setRxBufferSize(2048);
         Serial.begin(115200);
     }
+    webLogInit();
+    WebService::start();
     diagConsoleBegin();
     delay(1000);
 #if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)

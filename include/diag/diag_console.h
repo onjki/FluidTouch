@@ -25,6 +25,10 @@ void diagMarkBacklight(bool pass, const char* detail);
 void diagMarkTouch(bool pass, const char* detail);
 void diagMarkLvgl(bool pass, const char* detail);
 
+// Run one console line from the web task. Pointer injection, factory reset,
+// wifiset and wifitest are refused. Returns false if the console is busy.
+bool diagSubmitWeb(char* line);
+
 #else
 
 inline void diagConsoleBegin() {}
@@ -36,6 +40,7 @@ inline void diagMarkDisplay(bool, const char*) {}
 inline void diagMarkBacklight(bool, const char*) {}
 inline void diagMarkTouch(bool, const char*) {}
 inline void diagMarkLvgl(bool, const char*) {}
+inline bool diagSubmitWeb(char*) { return false; }
 
 #endif
 

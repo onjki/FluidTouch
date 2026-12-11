@@ -3,6 +3,7 @@
 #include "ui/ui_common.h"
 #include "ui/tabs/control/ui_tab_control_probe.h"
 #include "debug_log.h"
+#include "network/web_log.h"
 #include "config.h"
 #include <WiFi.h>
 #include <ESPmDNS.h>
@@ -170,14 +171,29 @@ bool FluidNCClient::connect(const MachineConfig &config) {
         // doesn't start until after this settle, so the 2 s fallback-polling timeout
         // is measured from a meaningful baseline. A direct UART only needs a
         // moment to drain whatever FluidNC was already sending.
+        char settleLine[180];
+        size_t settlePos = 0;
         uint32_t settleEnd = millis() + (usb ? 1500 : 200);
         while (millis() < settleEnd) {
             while (activeUart->available()) {
-                (void)activeUart->read();
+                char c = (char)activeUart->read();
                 uartBytesReceived++;
+                if (c == '\n') {
+                    settleLine[settlePos] = '\0';
+                    if (settlePos > 0) webLogMirrorf("[FluidNC] UART rx: %s\n", settleLine);
+                    settlePos = 0;
+                } else if (c != '\r' && settlePos < sizeof(settleLine) - 1) {
+                    settleLine[settlePos++] = c;
+                }
             }
             delay(10);
         }
+        if (settlePos > 0) {
+            settleLine[settlePos] = '\0';
+            webLogMirrorf("[FluidNC] UART rx: %s\n", settleLine);
+        }
+        webLogMirrorf("[FluidNC] UART settle rx=%u tx=%u\n",
+                      (unsigned)uartBytesReceived, (unsigned)uartBytesSent);
 
         // Send a soft "are you there" then enable auto-reporting. If FluidNC
         // missed the first $Report/Interval (still mid-mount), we'll resend
@@ -588,6 +604,18 @@ void FluidNCClient::loop() {
                 if (uartRxPos < sizeof(uartRxBuffer) - 1) {
                     uartRxBuffer[uartRxPos++] = c;
                 }
+            }
+        }
+
+        // Byte counters while the wired link has not yet produced a status
+        // report. The web log keeps these when Serial is muted.
+        if (!currentStatus.is_connected) {
+            static uint32_t last_uart_count_ms = 0;
+            uint32_t count_now = millis();
+            if (count_now - last_uart_count_ms >= 2000) {
+                last_uart_count_ms = count_now;
+                webLogMirrorf("[FluidNC] UART connecting rx=%u tx=%u\n",
+                              (unsigned)uartBytesReceived, (unsigned)uartBytesSent);
             }
         }
 
@@ -1429,6 +1457,14 @@ void FluidNCClient::extractString(const char* str, const char* key, char* dest, 
 
 void FluidNCClient::processUartLine(char* line) {
     const char* payload = line;
+
+    // Until the first status report, every line is the remote diagnosis for a
+    // wired link that never comes up. After that, status traffic would flood
+    // the log; non-status lines still go through the WebSocket path's logger
+    // when that path is in use. UART keeps this connect-only trace.
+    if (!currentStatus.is_connected) {
+        webLogMirrorf("[FluidNC] UART rx: %s\n", payload);
+    }
 
     // FluidNC (4.1.1+) repeats [MSG:RST] once a second after it starts, until
     // the pendant sends a complete line. Our setup commands may have gone out

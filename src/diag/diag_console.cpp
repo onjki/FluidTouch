@@ -11,6 +11,7 @@
 #include "network/fluidnc_client.h"
 #include "ui/machine_config.h"
 #include "ui/ui_common.h"
+#include "network/web_service.h"
 #include "ui/upload_manager.h"
 
 #include <Arduino.h>
@@ -71,6 +72,17 @@ uint32_t last_flush_us = 0;
 char line_buf[160];
 size_t line_len = 0;
 bool console_on = true;
+bool web_origin = false;
+volatile bool web_has = false;
+volatile bool web_done = false;
+char web_line[160];
+
+bool webDenied(const char* verb) {
+    return strcmp(verb, "click") == 0 || strcmp(verb, "tap") == 0 || strcmp(verb, "press") == 0
+        || strcmp(verb, "release") == 0 || strcmp(verb, "swipe") == 0
+        || strcmp(verb, "factoryreset") == 0 || strcmp(verb, "wifiset") == 0
+        || strcmp(verb, "wifitest") == 0;
+}
 
 void reply(const char* text) {
     if (!console_on) return;
@@ -265,6 +277,12 @@ void cmdHelp() {
     reply("rot 0|180");
     reply("pm");
     reply("pm test <dim_s> <off_s> (RAM only, reboot restores)");
+    reply("panelwifi");
+    reply("panelwifi <ssid> <password>");
+    reply("panelwifi clear");
+    reply("webpass");
+    reply("webpass <password>");
+    reply("webpass clear");
     reply("reboot");
     reply("factoryreset");
     reply("clicks inject LVGL pointer events only");
@@ -345,6 +363,53 @@ void cmdPm(char* args) {
            (unsigned long)PowerManager::getDeepSleepTimeout(),
            (unsigned long)PowerManager::getIdleSeconds(),
            dd ? (unsigned)dd->getBacklight() : 0u);
+}
+
+void cmdPanelWifi(char* args) {
+    while (*args == ' ') args++;
+    if (*args == '\0') {
+        char buf[140];
+        WebService::describeStation(buf, sizeof(buf));
+        reply(buf);
+        return;
+    }
+    if (strcmp(args, "clear") == 0) {
+        WebService::clearStation();
+        reply("panelwifi cleared");
+        return;
+    }
+    char* sp = strchr(args, ' ');
+    if (!sp || sp == args) {
+        reply("panelwifi FAIL usage: panelwifi <ssid> <password>");
+        return;
+    }
+    *sp = '\0';
+    const char* pw = sp + 1;
+    if (strlen(args) > 32 || strlen(pw) > 63) {
+        reply("panelwifi FAIL too long");
+        return;
+    }
+    WebService::setStation(args, pw);
+    replyf("panelwifi OK ssid=%s pwd_len=%u", args, (unsigned)strlen(pw));
+}
+
+void cmdWebPass(char* args) {
+    while (*args == ' ') args++;
+    if (*args == '\0') {
+        replyf("webpass pwd_len=%u", (unsigned)WebService::passwordLength());
+        return;
+    }
+    if (strcmp(args, "clear") == 0) {
+        WebService::setWebPassword("");
+        reply("webpass cleared");
+        return;
+    }
+    if (strlen(args) > 40) {
+        reply("webpass FAIL too long");
+        return;
+    }
+    WebService::setWebPassword(args);
+    replyf("webpass OK pwd_len=%u", (unsigned)strlen(args));
 }
 
 void cmdI2CScan() {
@@ -600,6 +665,10 @@ void dispatch(char* line) {
     } else {
         args = line + strlen(line);
     }
+    if (web_origin && webDenied(line)) {
+        reply("FAIL not available from the web");
+        return;
+    }
     if (strcmp(line, "help") == 0) cmdHelp();
     else if (strcmp(line, "info") == 0) cmdInfo();
     else if (strcmp(line, "status") == 0) cmdStatus();
@@ -618,6 +687,8 @@ void dispatch(char* line) {
     else if (strcmp(line, "log") == 0) cmdLog(args);
     else if (strcmp(line, "rot") == 0) cmdRot(args);
     else if (strcmp(line, "pm") == 0) cmdPm(args);
+    else if (strcmp(line, "panelwifi") == 0) cmdPanelWifi(args);
+    else if (strcmp(line, "webpass") == 0) cmdWebPass(args);
     else if (strcmp(line, "reboot") == 0) cmdReboot();
     else if (strcmp(line, "factoryreset") == 0) cmdFactoryReset();
     else if (strcmp(line, "release") == 0) {
@@ -740,6 +811,17 @@ void diagBootSummary() {
 }
 
 void diagConsolePoll() {
+    if (web_has) {
+        __sync_synchronize();
+        char local[160];
+        strncpy(local, web_line, sizeof(local) - 1);
+        local[sizeof(local) - 1] = '\0';
+        web_origin = true;
+        dispatch(local);
+        web_origin = false;
+        web_has = false;
+        web_done = true;
+    }
     if (!console_on) return;
     while (Serial.available() > 0) {
         char c = (char)Serial.read();
@@ -752,6 +834,17 @@ void diagConsolePoll() {
         }
         if (line_len + 1 < sizeof(line_buf)) line_buf[line_len++] = c;
     }
+}
+
+bool diagSubmitWeb(char* line) {
+    if (!line || line[0] == '\0' || web_has) return false;
+    strncpy(web_line, line, sizeof(web_line) - 1);
+    web_line[sizeof(web_line) - 1] = '\0';
+    web_done = false;
+    __sync_synchronize();
+    web_has = true;
+    for (int i = 0; i < 150 && !web_done; i++) delay(20);
+    return web_done;
 }
 
 #endif  // ENABLE_DIAG_CONSOLE

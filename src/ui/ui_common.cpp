@@ -7,6 +7,7 @@
 #include "core/display_driver.h"
 #include "core/power_manager.h"
 #include "network/screenshot_server.h"
+#include "network/web_service.h"
 #include "config.h"
 #include "ui/ui_scale.h"
 #include <Preferences.h>
@@ -374,8 +375,10 @@ void UICommon::createMainUI() {
             return;  // Don't attempt machine connection without WiFi config
         }
     } else {
-        Serial.println("UICommon: Serial or ESP-NOW connection selected, skipping WiFi initialization");
-        // Popup already shown at start
+        Serial.println("UICommon: Serial or ESP-NOW connection selected");
+        // A UART pendant still needs the shop AP so the web log and OTA page
+        // are reachable. This does not change the FluidNC connection type.
+        WebService::joinForMachine(config);
     }
     
     // Connect to FluidNC using selected machine

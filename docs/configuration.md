@@ -370,6 +370,16 @@ Permanently deletes all stored data:
 
 ---
 
+## Web log and update
+
+With Wi-Fi up, the panel serves a live log and a firmware upload page. The About tab lists the URLs. On ESP32-P4 they are `http://<panel-ip>/logs` and `http://<panel-ip>/update`. On ESP32-S3 the screenshot server already uses port 80, so the same paths are on port 8080.
+
+The log password is optional. Empty (the default) means no login. Set it on the log page or with the serial command `webpass <password>` (the reply prints the length, not the password). `webpass clear` removes it. The browser's login user name can be anything.
+
+A wired machine can still join Wi-Fi for these pages. `panelwifi <ssid> <password>` stores a station in system preferences and connects, without changing that machine from UART to Wi-Fi. If that is not set, the firmware uses an SSID already saved on a machine slot.
+
+`/update` accepts the app image `firmware.bin` and refuses the upload while FluidNC reports Run, Jog, or Hold. The 16 MB boards already have two OTA slots. The 4 MB Basic board does not, and the page says so.
+
 ## Preferences Storage
 
 FluidTouch uses ESP32 NVS (Non-Volatile Storage) for persistent data:
@@ -396,6 +406,10 @@ FluidTouch uses ESP32 NVS (Non-Volatile Storage) for persistent data:
 - Dim timeout, sleep timeout, deep sleep timeout
 - Normal brightness (0-100%)
 - Dim brightness (0-100%)
+
+**Web log (system namespace `ft_system`):**
+- `web_pw` — optional page password. Empty means the log and update pages are open
+- `sta_ssid` / `sta_pw` — station used so a UART pendant can reach those pages. Not printed back by the console
 
 **Macros:**
 - Up to 9 macros per machine

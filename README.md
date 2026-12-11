@@ -191,8 +191,35 @@ At boot the firmware prints a banner and one `DIAG: PASS` or `DIAG: FAIL` line p
 | `log on` / `log off` | Application and ESP-IDF log lines. `DIAG:` lines keep printing |
 | `rot` | Stored display rotation in degrees (`display_rot` × 90) |
 | `rot 0` / `rot 180` | Store 0 or 2 in `ft_system`. Takes effect on the next boot |
+| `pm` | Power state, dim/off/deep timeouts, idle seconds, backlight |
+| `pm test <dim_s> <off_s>` | Temporary timeouts, RAM only. A reboot restores the saved ones |
+| `panelwifi` | Saved station SSID, the network currently joined, and the IP. The password is not printed |
+| `panelwifi <ssid> <password>` | Save station credentials for the web log and join that network. Does not change a UART machine into a Wi-Fi machine. The reply does not include the password |
+| `panelwifi clear` | Forget the saved station override |
+| `webpass` | Length of the web login password. 0 means the pages are open |
+| `webpass <password>` | Set the web login. The reply does not include the password |
+| `webpass clear` | Remove the web login |
 | `reboot` | Reply, flush, wait 200 ms, then restart |
 | `factoryreset` | Clear machine and system preferences, then restart |
+
+### Web log and firmware update
+
+When the panel is on Wi-Fi it serves two pages. On the ESP32-P4 builds they are on port 80. The ESP32-S3 builds already use port 80 for the screenshot server, so these pages are on port 8080 there. The About tab shows both URLs and a QR code for the log.
+
+| Page | What it does |
+| --- | --- |
+| `http://<ip>/logs` | Live debug log. A new browser gets the last 24 KB kept in PSRAM. Auto-scroll and Clear. The same bytes still go out the debug UART |
+| `http://<ip>/update` | Upload `firmware.bin` (not `firmware.factory.bin`) into the other OTA slot, then reboot |
+
+The log is whatever the firmware writes to the debug serial (`LOG_*`, `Serial`, and ESP-IDF `ESP_LOGx`), plus each line and the rx/tx counters while a UART machine is still connecting. The mirror is a ring buffer. A slow or absent browser does not stall LVGL, touch, or FluidNC. The HTTP task runs on the other core.
+
+The log page can send diagnostic-console commands. `tap`, `click`, `press`, `release`, `swipe`, `factoryreset`, `wifiset` and `wifitest` are refused there. Nothing on the page writes to FluidNC.
+
+A UART or USB machine does not by itself join Wi-Fi. The panel joins, in order, the station saved with `panelwifi`, the selected machine's SSID, or the first other slot that has an SSID. That join does not change the machine's connection type. With no SSID stored anywhere, set one over the console (`panelwifi ShopAP secret`) before the panel leaves the bench. The password is not echoed.
+
+The web password lives in the `ft_system` namespace (`web_pw`). It is empty by default, which means the pages are open. Set it from the log page or with `webpass`. The browser asks for a login; the user name can be anything and the password is the saved one. `webpass clear`, or an empty password on the page, opens the pages again.
+
+The P4 and 16 MB S3 environments already use `default_16MB.csv`, which has `ota_0` and `ota_1` (6.25 MB each). The app is about 2.2 MB, so it fits. The 4 MB Basic environment has a single app slot, and its update page says so. No partition table change is required. A normal USB upload writes the bootloader, partition table, otadata and the app. It does not erase NVS at `0x9000`, so saved machines and the web password survive. Later updates from `/update` only write the inactive app slot. Upload `firmware.bin` while the machine is not in Run, Jog, or Hold. The page shows upload percent and the panel's success or failure text, then reboots.
 
 ### Wired UART (preferred)
 
