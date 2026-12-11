@@ -215,7 +215,9 @@ The log is whatever the firmware writes to the debug serial (`LOG_*`, `Serial`, 
 
 The log page can send diagnostic-console commands. `tap`, `click`, `press`, `release`, `swipe`, `factoryreset`, `wifiset` and `wifitest` are refused there. Nothing on the page writes to FluidNC.
 
-A UART or USB machine does not by itself join Wi-Fi. The panel joins, in order, the station saved with `panelwifi`, the selected machine's SSID, or the first other slot that has an SSID. That join does not change the machine's connection type. With no SSID stored anywhere, set one over the console (`panelwifi ShopAP secret`) before the panel leaves the bench. The password is not echoed.
+The panel joins Wi-Fi at boot, including while it is sitting on Select Machine. It uses the station saved with `panelwifi`, or else the first saved slot that has an SSID, and it keeps auto-reconnect on. That join does not select a machine and does not open a FluidNC connection. Opening a Wi-Fi machine later reuses the station when the SSID is the same. With no SSID stored anywhere, set one over the console (`panelwifi ShopAP secret`) before the panel leaves the bench. The password is not echoed.
+
+Each boot writes `reset reason=` into the serial log and the `/logs` ring. `info` includes `last_reset` and `uptime_ms`. A panic, watchdog, or brownout is also stored in RTC memory and NVS, and `info` reports it as `last_panic` after the next reboot.
 
 The web password lives in the `ft_system` namespace (`web_pw`). It is empty by default, which means the pages are open. Set it from the log page or with `webpass`. The browser asks for a login; the user name can be anything and the password is the saved one. `webpass clear`, or an empty password on the page, opens the pages again.
 

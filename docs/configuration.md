@@ -376,7 +376,7 @@ With Wi-Fi up, the panel serves a live log and a firmware upload page. The About
 
 The log password is optional. Empty (the default) means no login. Set it on the log page or with the serial command `webpass <password>` (the reply prints the length, not the password). `webpass clear` removes it. The browser's login user name can be anything.
 
-A wired machine can still join Wi-Fi for these pages. `panelwifi <ssid> <password>` stores a station in system preferences and connects, without changing that machine from UART to Wi-Fi. If that is not set, the firmware uses an SSID already saved on a machine slot.
+Wi-Fi for these pages comes up at boot, before a machine is selected. `panelwifi <ssid> <password>` stores the station that is tried first. If that is not set, the firmware uses the first saved machine slot that has an SSID. Auto-reconnect stays on. The join does not select a machine and does not open a FluidNC connection. A later Wi-Fi machine reuses that station when the SSID matches.
 
 `/update` accepts the app image `firmware.bin` and refuses the upload while FluidNC reports Run, Jog, or Hold. The 16 MB boards already have two OTA slots. The 4 MB Basic board does not, and the page says so.
 

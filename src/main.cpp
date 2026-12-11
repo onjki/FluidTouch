@@ -85,7 +85,12 @@ void setup()
         Serial.begin(115200);
     }
     webLogInit();
+    // Reason for this boot, into the UART and the /logs ring, before Wi-Fi.
+    diagRecordReset();
     WebService::start();
+    // Station for /logs and /update while the Select Machine screen is up.
+    // Does not select a machine and does not open a FluidNC connection.
+    WebService::joinSavedStation();
     diagConsoleBegin();
     delay(1000);
 #if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)

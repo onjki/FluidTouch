@@ -1,5 +1,118 @@
 #include "diag/diag_console.h"
 
+#include "config.h"
+#include "network/web_log.h"
+
+#include <Arduino.h>
+#include <Preferences.h>
+#include <esp_attr.h>
+#include <esp_system.h>
+
+namespace {
+
+const char* resetReasonText(esp_reset_reason_t reason) {
+    switch (reason) {
+        case ESP_RST_POWERON: return "POWERON";
+        case ESP_RST_EXT: return "EXT";
+        case ESP_RST_SW: return "SW";
+        case ESP_RST_PANIC: return "PANIC";
+        case ESP_RST_INT_WDT: return "INT_WDT";
+        case ESP_RST_TASK_WDT: return "TASK_WDT";
+        case ESP_RST_WDT: return "WDT";
+        case ESP_RST_DEEPSLEEP: return "DEEPSLEEP";
+        case ESP_RST_BROWNOUT: return "BROWNOUT";
+        case ESP_RST_SDIO: return "SDIO";
+        case ESP_RST_USB: return "USB";
+        case ESP_RST_JTAG: return "JTAG";
+        case ESP_RST_EFUSE: return "EFUSE";
+        case ESP_RST_PWR_GLITCH: return "PWR_GLITCH";
+        case ESP_RST_CPU_LOCKUP: return "CPU_LOCKUP";
+        case ESP_RST_UNKNOWN: return "UNKNOWN";
+        default: return "UNKNOWN";
+    }
+}
+
+bool resetReasonIsCrash(esp_reset_reason_t reason) {
+    switch (reason) {
+        case ESP_RST_PANIC:
+        case ESP_RST_INT_WDT:
+        case ESP_RST_TASK_WDT:
+        case ESP_RST_WDT:
+        case ESP_RST_BROWNOUT:
+        case ESP_RST_PWR_GLITCH:
+        case ESP_RST_CPU_LOCKUP:
+            return true;
+        default:
+            return false;
+    }
+}
+
+// Survives software reset, panic, and watchdog. Power-on clears it; NVS
+// keeps the same value across that. 0xFFFFFFFF means "no crash stored".
+struct RstKeep {
+    uint32_t magic;
+    uint32_t last_panic;
+    uint32_t last_boot;
+};
+
+constexpr uint32_t kRstMagic = 0x46545231; // 'FTR1'
+constexpr uint32_t kNoPanic = 0xFFFFFFFFu;
+
+RTC_NOINIT_ATTR RstKeep s_rst_keep;
+
+const char* s_this_reset = "UNKNOWN";
+const char* s_last_panic = "none";
+
+}  // namespace
+
+const char* diagThisResetReason() {
+    return s_this_reset;
+}
+
+const char* diagLastPanicReason() {
+    return s_last_panic;
+}
+
+void diagRecordReset() {
+    esp_reset_reason_t reason = esp_reset_reason();
+    s_this_reset = resetReasonText(reason);
+
+    uint32_t panic = kNoPanic;
+    auto panicOk = [](uint32_t code) {
+        return code == kNoPanic ||
+               (code <= static_cast<uint32_t>(ESP_RST_CPU_LOCKUP) &&
+                resetReasonIsCrash(static_cast<esp_reset_reason_t>(code)));
+    };
+    // RTC memory is uninitialized on first power-up. Ignore a matching
+    // magic whose crash code is not one this firmware stores.
+    if (s_rst_keep.magic == kRstMagic && panicOk(s_rst_keep.last_panic)) {
+        panic = s_rst_keep.last_panic;
+    } else {
+        Preferences prefs;
+        if (prefs.begin(PREFS_SYSTEM_NAMESPACE, true)) {
+            if (prefs.isKey("last_panic")) panic = prefs.getUChar("last_panic", 0);
+            prefs.end();
+        }
+    }
+    bool crash = resetReasonIsCrash(reason);
+    if (crash) panic = static_cast<uint32_t>(reason);
+
+    s_rst_keep.magic = kRstMagic;
+    s_rst_keep.last_boot = static_cast<uint32_t>(reason);
+    s_rst_keep.last_panic = panic;
+    s_last_panic = (panic == kNoPanic) ? "none" : resetReasonText(static_cast<esp_reset_reason_t>(panic));
+
+    if (crash) {
+        Preferences prefs;
+        if (prefs.begin(PREFS_SYSTEM_NAMESPACE, false)) {
+            prefs.putUChar("last_panic", static_cast<uint8_t>(panic));
+            prefs.end();
+        }
+    }
+
+    webLogMirrorf("reset reason=%s last_panic=%s\n", s_this_reset, s_last_panic);
+}
+
 #if ENABLE_DIAG_CONSOLE
 
 #include "build_info.h"
@@ -296,13 +409,14 @@ void cmdInfo() {
     lv_display_t* disp = lv_display_get_default();
     int w = disp ? lv_display_get_horizontal_resolution(disp) : SCREEN_WIDTH;
     int h = disp ? lv_display_get_vertical_resolution(disp) : SCREEN_HEIGHT;
-    replyf("info board=%s model=%s revision=%u (v%u.%u) cpu=%uMHz flash=%u psram=%u free_psram=%u heap=%u uptime_ms=%lu version=%s git=%s res=%dx%d",
+    replyf("info board=%s model=%s revision=%u (v%u.%u) cpu=%uMHz flash=%u psram=%u free_psram=%u heap=%u last_reset=%s last_panic=%s uptime_ms=%lu version=%s git=%s res=%dx%d",
            BOARD_VARIANT, ESP.getChipModel(), (unsigned)chip.revision, maj, min,
            (unsigned)getCpuFrequencyMhz(),
            (unsigned)ESP.getFlashChipSize(),
            (unsigned)ESP.getPsramSize(),
            (unsigned)ESP.getFreePsram(),
            (unsigned)ESP.getFreeHeap(),
+           diagThisResetReason(), diagLastPanicReason(),
            (unsigned long)millis(),
            FLUIDTOUCH_VERSION, FLUIDTOUCH_GIT, w, h);
 }

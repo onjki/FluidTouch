@@ -553,35 +553,61 @@ size_t WebService::passwordLength() {
     return strlen(s_web_pw);
 }
 
-void WebService::joinForMachine(const MachineConfig& selected) {
-    if (selected.connection_type == CONN_WIFI || selected.connection_type == CONN_ESPNOW) return;
-    start();
-    const char* ssid = nullptr;
-    const char* pw = nullptr;
-    MachineConfig slots[MAX_MACHINES];
-    if (s_sta_ssid[0]) {
-        ssid = s_sta_ssid;
-        pw = s_sta_pw;
-    } else if (selected.ssid[0]) {
-        ssid = selected.ssid;
-        pw = selected.password;
-    } else {
-        MachineConfigManager::loadMachines(slots);
-        for (int i = 0; i < MAX_MACHINES; i++) {
-            if (slots[i].is_configured && slots[i].ssid[0]) {
-                ssid = slots[i].ssid;
-                pw = slots[i].password;
-                break;
-            }
-        }
-    }
+// Begin STA unless this SSID is already associated or already associating.
+// A second begin() would drop the web log session. Does not open FluidNC.
+static void joinStation(const char* ssid, const char* password) {
     if (!ssid || !ssid[0]) {
         Serial.println("Panel Wi-Fi: no saved SSID, web log stays offline");
         return;
     }
-    if (WiFi.status() == WL_CONNECTED && WiFi.SSID() == ssid) return;
+    if (WiFi.SSID().equals(ssid)) {
+        WiFi.setAutoReconnect(true);
+        Serial.printf("Panel Wi-Fi: %s %s\n",
+                      WiFi.status() == WL_CONNECTED ? "already on" : "already joining",
+                      ssid);
+        return;
+    }
     WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(true);
-    WiFi.begin(ssid, pw ? pw : "");
+    WiFi.begin(ssid, password ? password : "");
     Serial.printf("Panel Wi-Fi: joining %s for the web log\n", ssid);
+}
+
+void WebService::joinSavedStation() {
+    start();
+    if (s_sta_ssid[0]) {
+        joinStation(s_sta_ssid, s_sta_pw);
+        return;
+    }
+    MachineConfig slots[MAX_MACHINES];
+    MachineConfigManager::loadMachines(slots);
+    for (int i = 0; i < MAX_MACHINES; i++) {
+        if (slots[i].is_configured && slots[i].ssid[0]) {
+            joinStation(slots[i].ssid, slots[i].password);
+            return;
+        }
+    }
+    joinStation(nullptr, nullptr);
+}
+
+void WebService::joinForMachine(const MachineConfig& selected) {
+    if (selected.connection_type == CONN_WIFI || selected.connection_type == CONN_ESPNOW) return;
+    start();
+    if (s_sta_ssid[0]) {
+        joinStation(s_sta_ssid, s_sta_pw);
+        return;
+    }
+    if (selected.ssid[0]) {
+        joinStation(selected.ssid, selected.password);
+        return;
+    }
+    MachineConfig slots[MAX_MACHINES];
+    MachineConfigManager::loadMachines(slots);
+    for (int i = 0; i < MAX_MACHINES; i++) {
+        if (slots[i].is_configured && slots[i].ssid[0]) {
+            joinStation(slots[i].ssid, slots[i].password);
+            return;
+        }
+    }
+    joinStation(nullptr, nullptr);
 }

@@ -300,16 +300,25 @@ void UICommon::createMainUI() {
     // Initialize WiFi connection using machine-specific credentials
     if (config.connection_type == CONN_WIFI) {
         if (strlen(config.ssid) > 0) {
+            // The boot station may already be on this SSID. begin() again
+            // would drop it. A different SSID still starts a new join.
+            bool same = WiFi.SSID().equals(config.ssid);
+            bool already = same && WiFi.status() == WL_CONNECTED;
             Serial.println("\n=== WiFi Connection ===");
-            Serial.printf("Connecting to WiFi: %s\n", config.ssid);
-            
-            WiFi.mode(WIFI_STA);
-            WiFi.setAutoReconnect(false);  // Disable auto-reconnect - user must manually reconnect
-            WiFi.begin(config.ssid, config.password);
-            
+            if (already) {
+                Serial.printf("Reusing WiFi connection to %s\n", config.ssid);
+            } else if (same) {
+                Serial.printf("Waiting for WiFi already joining %s\n", config.ssid);
+            } else {
+                Serial.printf("Connecting to WiFi: %s\n", config.ssid);
+                WiFi.mode(WIFI_STA);
+                WiFi.setAutoReconnect(false);  // Disable auto-reconnect - user must manually reconnect
+                WiFi.begin(config.ssid, config.password);
+            }
+
             // Wait for connection with timeout (10 seconds)
             int timeout = 20;
-            while (WiFi.status() != WL_CONNECTED && timeout > 0) {
+            while (!already && WiFi.status() != WL_CONNECTED && timeout > 0) {
                 delay(500);
                 Serial.print(".");
                 timeout--;

@@ -10,10 +10,16 @@ class WebService {
 public:
     static void start();
 
-    // Join a station for the log/OTA pages without changing the FluidNC
-    // connection type. Saved panel Wi-Fi wins, then this machine's SSID,
-    // then any other slot that has one. No-op for Wi-Fi and ESP-NOW machines
-    // (those already own the radio) and when no SSID is stored.
+    // Join the log/OTA station at boot, before a machine is selected.
+    // Saved panel Wi-Fi wins, otherwise the first configured slot with an
+    // SSID. Auto-reconnect stays on. Does not select a machine and does not
+    // open a FluidNC connection.
+    static void joinSavedStation();
+
+    // Same station choice once a serial machine is open: panel Wi-Fi, then
+    // this machine's SSID, then any other slot. No-op for Wi-Fi and ESP-NOW
+    // machines (those already own the radio) and when no SSID is stored.
+    // Does not change the FluidNC connection type.
     static void joinForMachine(const MachineConfig& selected);
 
     static void setStation(const char* ssid, const char* password);

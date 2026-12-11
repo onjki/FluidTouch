@@ -4,6 +4,14 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+// Record this boot's esp_reset_reason() in the serial log and the web log
+// ring. A panic, watchdog, or brownout is also kept in RTC memory and NVS
+// so it is still available after the next reboot. Safe to call once, after
+// webLogInit().
+void diagRecordReset();
+const char* diagThisResetReason();
+const char* diagLastPanicReason();
+
 // Line-oriented test console on the debug UART (UART0 / CH340, 115200).
 // Enabled with -DENABLE_DIAG_CONSOLE=1. Every reply line starts with "DIAG: ".
 // The console injects pointer events into LVGL. It never writes FluidNC.
