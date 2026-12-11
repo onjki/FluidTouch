@@ -131,6 +131,30 @@ uart_channel2:
 - Turning on **Load this machine at startup** is recommended, so the display connects as soon as it's powered.
 - If FluidNC stops answering (cable unplugged, FluidNC restarted), FluidTouch shows OFFLINE within about 35 seconds and reconnects by itself when FluidNC answers again. To reconnect at once, tap the machine name in the status bar and choose **Reconnect**.
 
+### UART on the CrowPanel ESP32-P4
+
+The 7" and 10.1" P4 panels use a different connector from the S3 Advance. Debug is the CH340 USB-UART (UART0, 115200), the same port used to flash the board. The FluidNC link is **UART1** on the **HY2.0-4P Crowtail UART** connector (3.3 V). Cross TX and RX. Do not connect the panel's 5 V pin to a 5 V UART. A rev v1.3 board needs `elecrow-crowpanel-101-p4` (10.1") or `elecrow-crowpanel-7-p4` (7"), at 360 MHz. Rev 3 boards use the `-p4-r3` environments. `esptool.py --chip esp32p4 chip_id` prints the revision.
+
+| CrowPanel P4 | MKS TinyBee (FluidNC uart1) |
+| --- | --- |
+| TX GPIO47 | RX GPIO16 |
+| RX GPIO48 | TX GPIO17 |
+| GND | GND |
+
+```yaml
+uart1:
+  txd_pin: gpio.17   # to the panel's RX (GPIO48)
+  rxd_pin: gpio.16   # from the panel's TX (GPIO47)
+  baud: 1000000
+  mode: 8N1
+
+uart_channel1:
+  uart_num: 1
+  report_interval_ms: 75
+```
+
+Pin numbers are from Elecrow's V1.2 Lesson04 `board_config.h` (`UART1_EXTRA_GPIO_TXD` 47, `UART1_EXTRA_GPIO_RXD` 48). The same file is published for the 7" and the 10.1". V2.0 of the board changes the audio codec and RTC; a UART pin table for V2.0 was not in the published examples, so confirm the silkscreen before wiring a V2.0 panel. ESP-NOW is not available: Wi-Fi is the onboard C6 through esp-hosted. The TF card slot's pinout is not in those examples, so SD upload is disabled.
+
 ### USB CDC
 
 A wired connection from the display's USB-C jack to FluidNC's USB host port (ESP32-S3 controllers). FluidNC talks to the display's on-board USB serial chip (CH340).
@@ -346,6 +370,16 @@ Permanently deletes all stored data:
 
 ---
 
+## Web log and update
+
+With Wi-Fi up, the panel serves a live log and a firmware upload page. The About tab lists the URLs. On ESP32-P4 they are `http://<panel-ip>/logs` and `http://<panel-ip>/update`. On ESP32-S3 the screenshot server already uses port 80, so the same paths are on port 8080.
+
+The log password is optional. Empty (the default) means no login. Set it on the log page or with the serial command `webpass <password>` (the reply prints the length, not the password). `webpass clear` removes it. The browser's login user name can be anything.
+
+Wi-Fi for these pages comes up at boot, before a machine is selected. `panelwifi <ssid> <password>` stores the station that is tried first. If that is not set, the firmware uses the first saved machine slot that has an SSID. Auto-reconnect stays on. The join does not select a machine and does not open a FluidNC connection. A later Wi-Fi machine reuses that station when the SSID matches.
+
+`/update` accepts the app image `firmware.bin` and refuses the upload while FluidNC reports Run, Jog, or Hold. The 16 MB boards already have two OTA slots. The 4 MB Basic board does not, and the page says so.
+
 ## Preferences Storage
 
 FluidTouch uses ESP32 NVS (Non-Volatile Storage) for persistent data:
@@ -372,6 +406,10 @@ FluidTouch uses ESP32 NVS (Non-Volatile Storage) for persistent data:
 - Dim timeout, sleep timeout, deep sleep timeout
 - Normal brightness (0-100%)
 - Dim brightness (0-100%)
+
+**Web log (system namespace `ft_system`):**
+- `web_pw` — optional page password. Empty means the log and update pages are open
+- `sta_ssid` / `sta_pw` — station used so a UART pendant can reach those pages. Not printed back by the console
 
 **Macros:**
 - Up to 9 macros per machine

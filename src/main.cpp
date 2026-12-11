@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <stdio.h>
 #include <lvgl.h>
 #include <WiFi.h>
 #include <Preferences.h>
@@ -8,6 +9,8 @@
 #include "core/touch_driver.h"       // Touch driver module
 #include "core/power_manager.h"      // Power management module
 #include "network/screenshot_server.h"  // Screenshot web server
+#include "network/web_log.h"            // Debug-UART ring mirrored to the web log
+#include "network/web_service.h"        // Log viewer and OTA on port 80
 #include "network/fluidnc_client.h"     // FluidNC WebSocket client
 #include "ui/ui_theme.h"        // UI theme colors
 #include "ui/ui_splash.h"       // Splash screen module
@@ -25,6 +28,7 @@
 #include "ui/tabs/control/ui_tab_control_override.h" // Override tab for updates
 #include "ui/tabs/control/ui_tab_control_probe.h"   // Probe tab for probe indicator
 #include "ui/machine_config.h"  // Machine configuration manager
+#include "diag/diag_console.h"  // UART0 test console (CH340 on the P4)
 
 // Global serial-debug mute flag (declared extern in debug_log.h).
 // Set true by FluidNCClient while a UART / USB CDC connection owns UART0.
@@ -37,6 +41,10 @@ bool g_serialMuted = false;
 // every machine, not just the last one used, covers the machine list and a
 // WiFi machine being used while FluidNC is still plugged in.
 static bool anyMachineUsesUart0() {
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+    // FluidNC is UART1. UART0 is the CH340 debug port and stays the console.
+    return false;
+#else
     Preferences prefs;
     prefs.begin(PREFS_NAMESPACE, true);
     bool uses = false;
@@ -49,10 +57,22 @@ static bool anyMachineUsesUart0() {
     }
     prefs.end();
     return uses;
+#endif
 }
 
 void setup()
 {
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+    // Prebuilt esp-hosted keeps D0..D3 = 14..17 and reset on 54. The CrowPanel
+    // C6 is CLK 18, CMD 19, D0..D3 = 17..14. EN is GPIO32, active low; leave
+    // the library reset on the unused GPIO 54 so it does not drive EN high.
+    WiFi.setPins(18, 19, 17, 16, 15, 14, 54); // clk, cmd, d0..d3, rst
+    pinMode(32, OUTPUT);
+    digitalWrite(32, LOW);
+    delay(100);
+    digitalWrite(32, HIGH);
+    delay(500);
+#endif
     if (anyMachineUsesUart0()) {
         // Leave the debug console off: Serial.print() does nothing until
         // Serial.begin(), and FluidNCClient::connect() opens UART0 for FluidNC
@@ -64,8 +84,20 @@ void setup()
         Serial.setRxBufferSize(2048);
         Serial.begin(115200);
     }
+    webLogInit();
+    // Reason for this boot, into the UART and the /logs ring, before Wi-Fi.
+    diagRecordReset();
+    WebService::start();
+    // Station for /logs and /update while the Select Machine screen is up.
+    // Does not select a machine and does not open a FluidNC connection.
+    WebService::joinSavedStation();
+    diagConsoleBegin();
     delay(1000);
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+    Serial.println("\n\n=== FluidTouch - LVGL 9 on CrowPanel ESP32-P4 ===");
+#else
     Serial.println("\n\n=== FluidTouch - LVGL 9 with LovyanGFX ===");
+#endif
     Serial.printf("Free heap: %d bytes\n", ESP.getFreeHeap());
     Serial.printf("PSRAM size: %d bytes\n", ESP.getPsramSize());
     Serial.printf("Free PSRAM: %d bytes\n", ESP.getFreePsram());
@@ -75,8 +107,17 @@ void setup()
     static DisplayDriver displayDriver;
     if (!displayDriver.init()) {
         Serial.println("ERROR: Failed to initialize display!");
-        while (1) delay(1000);
+        diagMarkDisplay(false, "init");
+        diagMarkBacklight(false, "init");
+        diagMarkLvgl(false, "init");
+        diagBootSummary();
+        while (1) {
+            diagConsolePoll();
+            delay(20);
+        }
     }
+    diagMarkDisplay(true, "panel");
+    diagMarkBacklight(displayDriver.getBacklight() > 0, "pwm");
     Serial.println("Display driver initialized successfully");
     
     // Load and apply display rotation preference
@@ -93,9 +134,25 @@ void setup()
     // Initialize Touch Driver
     Serial.println("Initializing touch driver...");
     static TouchDriver touchDriver;
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+    if (!touchDriver.init()) {
+#else
     if (!touchDriver.init(displayDriver.getLCD())) {
+#endif
         Serial.println("ERROR: Failed to initialize touch!");
-        while (1) delay(1000);
+        diagMarkTouch(false, "init");
+        diagBootSummary();
+        while (1) {
+            diagConsolePoll();
+            delay(20);
+        }
+    }
+    {
+        const char* pid = touchProductId();
+        bool id_ok = pid && pid[0];
+        char detail[48];
+        snprintf(detail, sizeof(detail), "id=%s", id_ok ? pid : "none");
+        diagMarkTouch(id_ok, detail);
     }
     Serial.println("Touch driver initialized successfully");
 
@@ -169,10 +226,15 @@ void setup()
             UIMachineSelect::show(displayDriver.getDisplay());
         }
     }
+
+    diagMarkLvgl(displayDriver.getDisplay() != nullptr, "running");
+    diagBootSummary();
 }
 
 void loop()
 {
+    diagConsolePoll();
+
     // Handle screenshot server web requests
     ScreenshotServer::handleClient();
     

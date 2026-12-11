@@ -1,4 +1,5 @@
 #include "ui/tabs/control/ui_tab_control_jog.h"
+#include "ui/ui_scale.h"
 #include "ui/tabs/settings/ui_tab_settings_jog.h"
 #include "ui/ui_theme.h"
 #include "ui/ui_common.h"
@@ -110,19 +111,19 @@ void UITabControlJog::create(lv_obj_t *tab) {
     lv_label_set_text(xy_jog_header, xy_header_text);
     lv_obj_set_style_text_font(xy_jog_header, &lv_font_montserrat_18, 0);
     lv_obj_set_style_text_color(xy_jog_header, xy_header_color, 0);
-    lv_obj_set_pos(xy_jog_header, 167, 5);  // Centered above Y+ button, shifted 2px right
+    lv_obj_set_pos(xy_jog_header, ui_x(167), ui_y(5));  // Centered above Y+ button, shifted 2px right
     
     // XY Step size selection - VERTICAL buttons on left
     lv_obj_t *xy_step_label = lv_label_create(tab);
     lv_label_set_text(xy_step_label, xy_step_text);
     lv_obj_set_style_text_font(xy_step_label, &lv_font_montserrat_14, 0);
-    lv_obj_set_pos(xy_step_label, 5, 9);  // Moved down 4px total
+    lv_obj_set_pos(xy_step_label, ui_x(5), ui_y(9));  // Moved down 4px total
     
     // XY Step size buttons - vertical (largest to smallest)
     for (int i = 0; i < xy_step_count; i++) {
         lv_obj_t *btn_step = lv_button_create(tab);
-        lv_obj_set_size(btn_step, 45, 45);
-        lv_obj_set_pos(btn_step, 10, 30 + i * 50);
+        lv_obj_set_size(btn_step, ui_x(45), ui_y(45));
+        lv_obj_set_pos(btn_step, ui_x(10), ui_y(30 + i * 50));
         lv_obj_add_event_cb(btn_step, xy_step_button_event_cb, LV_EVENT_CLICKED, (void*)(intptr_t)i);
         
         xy_step_buttons[i] = btn_step;
@@ -187,14 +188,14 @@ void UITabControlJog::create(lv_obj_t *tab) {
         }
         
         lv_obj_t *btn_xy = lv_button_create(tab);
-        lv_obj_set_size(btn_xy, 70, 70);
+        lv_obj_set_size(btn_xy, ui_x(70), ui_y(70));
         if (xy_x_enabled && !xy_y_enabled) {
             // X-only: center the horizontal W/center/E row vertically in the pad area
-            lv_obj_set_pos(btn_xy, 85 + (i % 3) * 80, 110);
+            lv_obj_set_pos(btn_xy, ui_x(85 + (i % 3) * 80), ui_y(110));
         } else {
             // XY grid or Y-only column both use the standard grid formula
             // (Y-only's N/center/S cells all share the same column already)
-            lv_obj_set_pos(btn_xy, 85 + (i % 3) * 80, 30 + (i / 3) * 80);
+            lv_obj_set_pos(btn_xy, ui_x(85 + (i % 3) * 80), ui_y(30 + (i / 3) * 80));
         }
         
         // Apply axis-specific colors
@@ -233,7 +234,7 @@ void UITabControlJog::create(lv_obj_t *tab) {
     lv_obj_t *xy_feed_label = lv_label_create(tab);
     lv_label_set_text(xy_feed_label, xy_feed_text);
     lv_obj_set_style_text_font(xy_feed_label, &lv_font_montserrat_14, 0);
-    lv_obj_set_pos(xy_feed_label, 85, 280);
+    lv_obj_set_pos(xy_feed_label, ui_x(85), ui_y(280));
     
     // XY Feedrate value (plain text label) - load from settings
     xy_feedrate_label = lv_label_create(tab);
@@ -241,7 +242,7 @@ void UITabControlJog::create(lv_obj_t *tab) {
     snprintf(xy_feed_buf, sizeof(xy_feed_buf), "%d", xy_current_feed);
     lv_label_set_text(xy_feedrate_label, xy_feed_buf);
     lv_obj_set_style_text_font(xy_feedrate_label, &lv_font_montserrat_14, 0);
-    lv_obj_set_pos(xy_feedrate_label, 155, 280);
+    lv_obj_set_pos(xy_feedrate_label, ui_x(155), ui_y(280));
     
     // Now update XY step display (after feedrate label exists)
     update_xy_step_display();
@@ -249,12 +250,12 @@ void UITabControlJog::create(lv_obj_t *tab) {
     lv_obj_t *xy_feed_unit = lv_label_create(tab);
     lv_label_set_text(xy_feed_unit, "mm/min");
     lv_obj_set_style_text_font(xy_feed_unit, &lv_font_montserrat_14, 0);
-    lv_obj_set_pos(xy_feed_unit, 205, 280);
+    lv_obj_set_pos(xy_feed_unit, ui_x(205), ui_y(280));
     
     // XY Feedrate adjustment buttons - all on one line: -1000, -100, +100, +1000
     lv_obj_t *btn_xy_minus1000 = lv_button_create(tab);
-    lv_obj_set_size(btn_xy_minus1000, 55, 45);
-    lv_obj_set_pos(btn_xy_minus1000, 85, 300);
+    lv_obj_set_size(btn_xy_minus1000, ui_x(55), ui_y(45));
+    lv_obj_set_pos(btn_xy_minus1000, ui_x(85), ui_y(300));
     lv_obj_add_event_cb(btn_xy_minus1000, xy_feedrate_adj_event_cb, LV_EVENT_CLICKED, (void*)(intptr_t)-1000);
     lv_obj_t *lbl_xy_minus1000 = lv_label_create(btn_xy_minus1000);
     lv_label_set_text(lbl_xy_minus1000, "-1000");
@@ -262,8 +263,8 @@ void UITabControlJog::create(lv_obj_t *tab) {
     lv_obj_center(lbl_xy_minus1000);
     
     lv_obj_t *btn_xy_minus100 = lv_button_create(tab);
-    lv_obj_set_size(btn_xy_minus100, 55, 45);
-    lv_obj_set_pos(btn_xy_minus100, 145, 300);
+    lv_obj_set_size(btn_xy_minus100, ui_x(55), ui_y(45));
+    lv_obj_set_pos(btn_xy_minus100, ui_x(145), ui_y(300));
     lv_obj_add_event_cb(btn_xy_minus100, xy_feedrate_adj_event_cb, LV_EVENT_CLICKED, (void*)(intptr_t)-100);
     lv_obj_t *lbl_xy_minus100 = lv_label_create(btn_xy_minus100);
     lv_label_set_text(lbl_xy_minus100, "-100");
@@ -271,8 +272,8 @@ void UITabControlJog::create(lv_obj_t *tab) {
     lv_obj_center(lbl_xy_minus100);
     
     lv_obj_t *btn_xy_plus100 = lv_button_create(tab);
-    lv_obj_set_size(btn_xy_plus100, 55, 45);
-    lv_obj_set_pos(btn_xy_plus100, 205, 300);
+    lv_obj_set_size(btn_xy_plus100, ui_x(55), ui_y(45));
+    lv_obj_set_pos(btn_xy_plus100, ui_x(205), ui_y(300));
     lv_obj_add_event_cb(btn_xy_plus100, xy_feedrate_adj_event_cb, LV_EVENT_CLICKED, (void*)(intptr_t)100);
     lv_obj_t *lbl_xy_plus100 = lv_label_create(btn_xy_plus100);
     lv_label_set_text(lbl_xy_plus100, "+100");
@@ -280,8 +281,8 @@ void UITabControlJog::create(lv_obj_t *tab) {
     lv_obj_center(lbl_xy_plus100);
     
     lv_obj_t *btn_xy_plus1000 = lv_button_create(tab);
-    lv_obj_set_size(btn_xy_plus1000, 55, 45);
-    lv_obj_set_pos(btn_xy_plus1000, 265, 300);
+    lv_obj_set_size(btn_xy_plus1000, ui_x(55), ui_y(45));
+    lv_obj_set_pos(btn_xy_plus1000, ui_x(265), ui_y(300));
     lv_obj_add_event_cb(btn_xy_plus1000, xy_feedrate_adj_event_cb, LV_EVENT_CLICKED, (void*)(intptr_t)1000);
     lv_obj_t *lbl_xy_plus1000 = lv_label_create(btn_xy_plus1000);
     lv_label_set_text(lbl_xy_plus1000, "+1000");
@@ -298,14 +299,14 @@ void UITabControlJog::create(lv_obj_t *tab) {
     lv_label_set_text(za_header, "Z JOG");
     lv_obj_set_style_text_font(za_header, &lv_font_montserrat_18, 0);
     lv_obj_set_style_text_color(za_header, UITheme::AXIS_Z, 0);
-    lv_obj_set_pos(za_header, 467, 5);  // Centered above Z+ button at x=460
+    lv_obj_set_pos(za_header, ui_x(467), ui_y(5));  // Centered above Z+ button at x=460
 
     // Z/A Mode buttons (segmented control) - only if A-axis enabled
     if (UICommon::isAAxisEnabled()) {
         // Z button (left side)
         btn_z_mode = lv_button_create(tab);
-        lv_obj_set_size(btn_z_mode, 45, 45);
-        lv_obj_set_pos(btn_z_mode, 540, 5);  // Right of header
+        lv_obj_set_size(btn_z_mode, ui_x(45), ui_y(45));
+        lv_obj_set_pos(btn_z_mode, ui_x(540), ui_y(5));  // Right of header
         lv_obj_add_event_cb(btn_z_mode, za_toggle_event_cb, LV_EVENT_CLICKED, (void*)(intptr_t)1);  // 1 = Z mode
         lv_obj_set_style_bg_color(btn_z_mode, UITheme::ACCENT_PRIMARY, 0);  // Selected by default
         lv_obj_t *lbl_z = lv_label_create(btn_z_mode);
@@ -315,8 +316,8 @@ void UITabControlJog::create(lv_obj_t *tab) {
 
         // A button (right side) - 5px gap to match step button spacing
         btn_a_mode = lv_button_create(tab);
-        lv_obj_set_size(btn_a_mode, 45, 45);
-        lv_obj_set_pos(btn_a_mode, 590, 5);  // 540 + 45 + 5 = 590
+        lv_obj_set_size(btn_a_mode, ui_x(45), ui_y(45));
+        lv_obj_set_pos(btn_a_mode, ui_x(590), ui_y(5));  // 540 + 45 + 5 = 590
         lv_obj_add_event_cb(btn_a_mode, za_toggle_event_cb, LV_EVENT_CLICKED, (void*)(intptr_t)0);  // 0 = A mode
         lv_obj_set_style_bg_color(btn_a_mode, UITheme::BG_BUTTON, 0);  // Unselected by default
         lv_obj_t *lbl_a = lv_label_create(btn_a_mode);
@@ -329,13 +330,13 @@ void UITabControlJog::create(lv_obj_t *tab) {
     z_step_label = lv_label_create(tab);
     lv_label_set_text(z_step_label, "Z Step");
     lv_obj_set_style_text_font(z_step_label, &lv_font_montserrat_14, 0);
-    lv_obj_set_pos(z_step_label, 395, 9);  // Moved down 4px total
+    lv_obj_set_pos(z_step_label, ui_x(395), ui_y(9));  // Moved down 4px total
     
     // Z Step size buttons - vertical (largest to smallest)
     for (int i = 0; i < z_step_count; i++) {
         lv_obj_t *btn_step = lv_button_create(tab);
-        lv_obj_set_size(btn_step, 45, 45);
-        lv_obj_set_pos(btn_step, 395, 30 + i * 50);
+        lv_obj_set_size(btn_step, ui_x(45), ui_y(45));
+        lv_obj_set_pos(btn_step, ui_x(395), ui_y(30 + i * 50));
         lv_obj_add_event_cb(btn_step, z_step_button_event_cb, LV_EVENT_CLICKED, (void*)(intptr_t)i);
         
         z_step_buttons[i] = btn_step;
@@ -351,8 +352,8 @@ void UITabControlJog::create(lv_obj_t *tab) {
 
     // Z+ button - same size as XY buttons (70x70)
     btn_z_up = lv_button_create(tab);
-    lv_obj_set_size(btn_z_up, 70, 70);
-    lv_obj_set_pos(btn_z_up, 460, 30);
+    lv_obj_set_size(btn_z_up, ui_x(70), ui_y(70));
+    lv_obj_set_pos(btn_z_up, ui_x(460), ui_y(30));
     lv_obj_set_style_bg_color(btn_z_up, UITheme::AXIS_Z, 0);
     lv_obj_add_event_cb(btn_z_up, z_jog_button_event_cb, LV_EVENT_CLICKED, (void*)(intptr_t)1);  // +Z
     lv_obj_t *lbl_z_up = lv_label_create(btn_z_up);
@@ -362,8 +363,8 @@ void UITabControlJog::create(lv_obj_t *tab) {
 
     // Z step display (between up/down buttons)
     z_step_display_bg = lv_obj_create(tab);
-    lv_obj_set_size(z_step_display_bg, 70, 70);
-    lv_obj_set_pos(z_step_display_bg, 460, 110);
+    lv_obj_set_size(z_step_display_bg, ui_x(70), ui_y(70));
+    lv_obj_set_pos(z_step_display_bg, ui_x(460), ui_y(110));
     lv_obj_set_style_bg_color(z_step_display_bg, UITheme::BG_DARKER, 0);
     lv_obj_set_style_border_width(z_step_display_bg, 0, 0);
     lv_obj_clear_flag(z_step_display_bg, LV_OBJ_FLAG_SCROLLABLE);
@@ -376,8 +377,8 @@ void UITabControlJog::create(lv_obj_t *tab) {
 
     // Z- button - same size as XY buttons (70x70)
     btn_z_down = lv_button_create(tab);
-    lv_obj_set_size(btn_z_down, 70, 70);
-    lv_obj_set_pos(btn_z_down, 460, 190);
+    lv_obj_set_size(btn_z_down, ui_x(70), ui_y(70));
+    lv_obj_set_pos(btn_z_down, ui_x(460), ui_y(190));
     lv_obj_set_style_bg_color(btn_z_down, UITheme::AXIS_Z, 0);
     lv_obj_add_event_cb(btn_z_down, z_jog_button_event_cb, LV_EVENT_CLICKED, (void*)(intptr_t)-1);  // -Z
     lv_obj_t *lbl_z_down = lv_label_create(btn_z_down);
@@ -389,7 +390,7 @@ void UITabControlJog::create(lv_obj_t *tab) {
     z_feed_label = lv_label_create(tab);
     lv_label_set_text(z_feed_label, "Z Feed:");
     lv_obj_set_style_text_font(z_feed_label, &lv_font_montserrat_14, 0);
-    lv_obj_set_pos(z_feed_label, 395, 280);
+    lv_obj_set_pos(z_feed_label, ui_x(395), ui_y(280));
     
     // Z Feedrate value (plain text label) - load from settings
     z_feedrate_label = lv_label_create(tab);
@@ -397,7 +398,7 @@ void UITabControlJog::create(lv_obj_t *tab) {
     snprintf(z_feed_buf, sizeof(z_feed_buf), "%d", z_current_feed);
     lv_label_set_text(z_feedrate_label, z_feed_buf);
     lv_obj_set_style_text_font(z_feedrate_label, &lv_font_montserrat_14, 0);
-    lv_obj_set_pos(z_feedrate_label, 460, 280);
+    lv_obj_set_pos(z_feedrate_label, ui_x(460), ui_y(280));
     
     // Now update Z step display (after feedrate label exists)
     update_z_step_display();
@@ -405,12 +406,12 @@ void UITabControlJog::create(lv_obj_t *tab) {
     z_feed_unit = lv_label_create(tab);
     lv_label_set_text(z_feed_unit, "mm/min");
     lv_obj_set_style_text_font(z_feed_unit, &lv_font_montserrat_14, 0);
-    lv_obj_set_pos(z_feed_unit, 505, 280);
+    lv_obj_set_pos(z_feed_unit, ui_x(505), ui_y(280));
 
     // Z Feedrate adjustment buttons - all on one line: -1000, -100, +100, +1000
     btn_z_minus1000 = lv_button_create(tab);
-    lv_obj_set_size(btn_z_minus1000, 55, 45);
-    lv_obj_set_pos(btn_z_minus1000, 395, 300);
+    lv_obj_set_size(btn_z_minus1000, ui_x(55), ui_y(45));
+    lv_obj_set_pos(btn_z_minus1000, ui_x(395), ui_y(300));
     lv_obj_add_event_cb(btn_z_minus1000, z_feedrate_adj_event_cb, LV_EVENT_CLICKED, (void*)(intptr_t)-1000);
     lv_obj_t *lbl_z_minus1000 = lv_label_create(btn_z_minus1000);
     lv_label_set_text(lbl_z_minus1000, "-1000");
@@ -418,8 +419,8 @@ void UITabControlJog::create(lv_obj_t *tab) {
     lv_obj_center(lbl_z_minus1000);
 
     btn_z_minus100 = lv_button_create(tab);
-    lv_obj_set_size(btn_z_minus100, 55, 45);
-    lv_obj_set_pos(btn_z_minus100, 455, 300);
+    lv_obj_set_size(btn_z_minus100, ui_x(55), ui_y(45));
+    lv_obj_set_pos(btn_z_minus100, ui_x(455), ui_y(300));
     lv_obj_add_event_cb(btn_z_minus100, z_feedrate_adj_event_cb, LV_EVENT_CLICKED, (void*)(intptr_t)-100);
     lv_obj_t *lbl_z_minus100 = lv_label_create(btn_z_minus100);
     lv_label_set_text(lbl_z_minus100, "-100");
@@ -427,8 +428,8 @@ void UITabControlJog::create(lv_obj_t *tab) {
     lv_obj_center(lbl_z_minus100);
 
     btn_z_plus100 = lv_button_create(tab);
-    lv_obj_set_size(btn_z_plus100, 55, 45);
-    lv_obj_set_pos(btn_z_plus100, 515, 300);
+    lv_obj_set_size(btn_z_plus100, ui_x(55), ui_y(45));
+    lv_obj_set_pos(btn_z_plus100, ui_x(515), ui_y(300));
     lv_obj_add_event_cb(btn_z_plus100, z_feedrate_adj_event_cb, LV_EVENT_CLICKED, (void*)(intptr_t)100);
     lv_obj_t *lbl_z_plus100 = lv_label_create(btn_z_plus100);
     lv_label_set_text(lbl_z_plus100, "+100");
@@ -436,8 +437,8 @@ void UITabControlJog::create(lv_obj_t *tab) {
     lv_obj_center(lbl_z_plus100);
 
     btn_z_plus1000 = lv_button_create(tab);
-    lv_obj_set_size(btn_z_plus1000, 55, 45);
-    lv_obj_set_pos(btn_z_plus1000, 575, 300);
+    lv_obj_set_size(btn_z_plus1000, ui_x(55), ui_y(45));
+    lv_obj_set_pos(btn_z_plus1000, ui_x(575), ui_y(300));
     lv_obj_add_event_cb(btn_z_plus1000, z_feedrate_adj_event_cb, LV_EVENT_CLICKED, (void*)(intptr_t)1000);
     lv_obj_t *lbl_z_plus1000 = lv_label_create(btn_z_plus1000);
     lv_label_set_text(lbl_z_plus1000, "+1000");
@@ -449,8 +450,8 @@ void UITabControlJog::create(lv_obj_t *tab) {
     // ========== Cancel Jog Button (Upper Right) ==========
     // Create a container for the octagon stop button
     lv_obj_t *btn_cancel = lv_obj_create(tab);
-    lv_obj_set_size(btn_cancel, 70, 70);
-    lv_obj_set_pos(btn_cancel, 560, 110);  // Aligned with middle row (left/right buttons)
+    lv_obj_set_size(btn_cancel, ui_x(70), ui_y(70));
+    lv_obj_set_pos(btn_cancel, ui_x(560), ui_y(110));  // Aligned with middle row (left/right buttons)
     lv_obj_clear_flag(btn_cancel, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_style_bg_opa(btn_cancel, LV_OPA_TRANSP, 0);  // Transparent background
     lv_obj_set_style_border_width(btn_cancel, 0, 0);
@@ -473,14 +474,14 @@ void UITabControlJog::create(lv_obj_t *tab) {
         a_step_label = lv_label_create(tab);
         lv_label_set_text(a_step_label, "A Step");
         lv_obj_set_style_text_font(a_step_label, &lv_font_montserrat_14, 0);
-        lv_obj_set_pos(a_step_label, 395, 9);  // Same position as Z step label
+        lv_obj_set_pos(a_step_label, ui_x(395), ui_y(9));  // Same position as Z step label
         lv_obj_add_flag(a_step_label, LV_OBJ_FLAG_HIDDEN);  // Hidden by default
 
         // A Step size selection - VERTICAL buttons (same positions as Z)
         for (int i = 0; i < a_step_count; i++) {
             lv_obj_t *btn_step = lv_button_create(tab);
-            lv_obj_set_size(btn_step, 45, 45);
-            lv_obj_set_pos(btn_step, 395, 30 + i * 50);
+            lv_obj_set_size(btn_step, ui_x(45), ui_y(45));
+            lv_obj_set_pos(btn_step, ui_x(395), ui_y(30 + i * 50));
             lv_obj_add_event_cb(btn_step, a_step_button_event_cb, LV_EVENT_CLICKED, (void*)(intptr_t)i);
             lv_obj_add_flag(btn_step, LV_OBJ_FLAG_HIDDEN);  // Hidden by default
 
@@ -496,8 +497,8 @@ void UITabControlJog::create(lv_obj_t *tab) {
 
         // A+ button
         btn_a_up = lv_button_create(tab);
-        lv_obj_set_size(btn_a_up, 70, 70);
-        lv_obj_set_pos(btn_a_up, 460, 30);
+        lv_obj_set_size(btn_a_up, ui_x(70), ui_y(70));
+        lv_obj_set_pos(btn_a_up, ui_x(460), ui_y(30));
         lv_obj_set_style_bg_color(btn_a_up, UITheme::AXIS_A, 0);  // Orange
         lv_obj_add_event_cb(btn_a_up, a_jog_button_event_cb, LV_EVENT_CLICKED, (void*)(intptr_t)1);
         lv_obj_add_flag(btn_a_up, LV_OBJ_FLAG_HIDDEN);  // Hidden by default
@@ -508,8 +509,8 @@ void UITabControlJog::create(lv_obj_t *tab) {
 
         // A step display (same position as Z)
         a_step_display_bg = lv_obj_create(tab);
-        lv_obj_set_size(a_step_display_bg, 70, 70);
-        lv_obj_set_pos(a_step_display_bg, 460, 110);
+        lv_obj_set_size(a_step_display_bg, ui_x(70), ui_y(70));
+        lv_obj_set_pos(a_step_display_bg, ui_x(460), ui_y(110));
         lv_obj_set_style_bg_color(a_step_display_bg, UITheme::BG_DARKER, 0);
         lv_obj_set_style_border_width(a_step_display_bg, 0, 0);
         lv_obj_clear_flag(a_step_display_bg, LV_OBJ_FLAG_SCROLLABLE);
@@ -522,8 +523,8 @@ void UITabControlJog::create(lv_obj_t *tab) {
 
         // A- button
         btn_a_down = lv_button_create(tab);
-        lv_obj_set_size(btn_a_down, 70, 70);
-        lv_obj_set_pos(btn_a_down, 460, 190);
+        lv_obj_set_size(btn_a_down, ui_x(70), ui_y(70));
+        lv_obj_set_pos(btn_a_down, ui_x(460), ui_y(190));
         lv_obj_set_style_bg_color(btn_a_down, UITheme::AXIS_A, 0);  // Orange
         lv_obj_add_event_cb(btn_a_down, a_jog_button_event_cb, LV_EVENT_CLICKED, (void*)(intptr_t)-1);
         lv_obj_add_flag(btn_a_down, LV_OBJ_FLAG_HIDDEN);  // Hidden by default
@@ -536,7 +537,7 @@ void UITabControlJog::create(lv_obj_t *tab) {
         a_feed_label = lv_label_create(tab);
         lv_label_set_text(a_feed_label, "A Feed:");
         lv_obj_set_style_text_font(a_feed_label, &lv_font_montserrat_14, 0);
-        lv_obj_set_pos(a_feed_label, 395, 280);
+        lv_obj_set_pos(a_feed_label, ui_x(395), ui_y(280));
         lv_obj_add_flag(a_feed_label, LV_OBJ_FLAG_HIDDEN);  // Hidden by default
 
         a_feedrate_label = lv_label_create(tab);
@@ -544,7 +545,7 @@ void UITabControlJog::create(lv_obj_t *tab) {
         snprintf(a_feed_buf, sizeof(a_feed_buf), "%d", a_current_feed);
         lv_label_set_text(a_feedrate_label, a_feed_buf);
         lv_obj_set_style_text_font(a_feedrate_label, &lv_font_montserrat_14, 0);
-        lv_obj_set_pos(a_feedrate_label, 460, 280);
+        lv_obj_set_pos(a_feedrate_label, ui_x(460), ui_y(280));
         lv_obj_add_flag(a_feedrate_label, LV_OBJ_FLAG_HIDDEN);  // Hidden by default
 
         // Update A step display now
@@ -553,13 +554,13 @@ void UITabControlJog::create(lv_obj_t *tab) {
         a_feed_unit = lv_label_create(tab);
         lv_label_set_text(a_feed_unit, "mm/min");
         lv_obj_set_style_text_font(a_feed_unit, &lv_font_montserrat_14, 0);
-        lv_obj_set_pos(a_feed_unit, 505, 280);
+        lv_obj_set_pos(a_feed_unit, ui_x(505), ui_y(280));
         lv_obj_add_flag(a_feed_unit, LV_OBJ_FLAG_HIDDEN);  // Hidden by default
 
         // A Feedrate adjustment buttons (same layout as Z)
         a_feed_minus1000_btn = lv_button_create(tab);
-        lv_obj_set_size(a_feed_minus1000_btn, 55, 45);
-        lv_obj_set_pos(a_feed_minus1000_btn, 395, 300);
+        lv_obj_set_size(a_feed_minus1000_btn, ui_x(55), ui_y(45));
+        lv_obj_set_pos(a_feed_minus1000_btn, ui_x(395), ui_y(300));
         lv_obj_add_event_cb(a_feed_minus1000_btn, a_feedrate_adj_event_cb, LV_EVENT_CLICKED, (void*)(intptr_t)-1000);
         lv_obj_add_flag(a_feed_minus1000_btn, LV_OBJ_FLAG_HIDDEN);  // Hidden by default
         lv_obj_t *lbl_a_minus1000 = lv_label_create(a_feed_minus1000_btn);
@@ -568,8 +569,8 @@ void UITabControlJog::create(lv_obj_t *tab) {
         lv_obj_center(lbl_a_minus1000);
 
         a_feed_minus100_btn = lv_button_create(tab);
-        lv_obj_set_size(a_feed_minus100_btn, 55, 45);
-        lv_obj_set_pos(a_feed_minus100_btn, 455, 300);
+        lv_obj_set_size(a_feed_minus100_btn, ui_x(55), ui_y(45));
+        lv_obj_set_pos(a_feed_minus100_btn, ui_x(455), ui_y(300));
         lv_obj_add_event_cb(a_feed_minus100_btn, a_feedrate_adj_event_cb, LV_EVENT_CLICKED, (void*)(intptr_t)-100);
         lv_obj_add_flag(a_feed_minus100_btn, LV_OBJ_FLAG_HIDDEN);  // Hidden by default
         lv_obj_t *lbl_a_minus100 = lv_label_create(a_feed_minus100_btn);
@@ -578,8 +579,8 @@ void UITabControlJog::create(lv_obj_t *tab) {
         lv_obj_center(lbl_a_minus100);
 
         a_feed_plus100_btn = lv_button_create(tab);
-        lv_obj_set_size(a_feed_plus100_btn, 55, 45);
-        lv_obj_set_pos(a_feed_plus100_btn, 515, 300);
+        lv_obj_set_size(a_feed_plus100_btn, ui_x(55), ui_y(45));
+        lv_obj_set_pos(a_feed_plus100_btn, ui_x(515), ui_y(300));
         lv_obj_add_event_cb(a_feed_plus100_btn, a_feedrate_adj_event_cb, LV_EVENT_CLICKED, (void*)(intptr_t)100);
         lv_obj_add_flag(a_feed_plus100_btn, LV_OBJ_FLAG_HIDDEN);  // Hidden by default
         lv_obj_t *lbl_a_plus100 = lv_label_create(a_feed_plus100_btn);
@@ -588,8 +589,8 @@ void UITabControlJog::create(lv_obj_t *tab) {
         lv_obj_center(lbl_a_plus100);
 
         a_feed_plus1000_btn = lv_button_create(tab);
-        lv_obj_set_size(a_feed_plus1000_btn, 55, 45);
-        lv_obj_set_pos(a_feed_plus1000_btn, 575, 300);
+        lv_obj_set_size(a_feed_plus1000_btn, ui_x(55), ui_y(45));
+        lv_obj_set_pos(a_feed_plus1000_btn, ui_x(575), ui_y(300));
         lv_obj_add_event_cb(a_feed_plus1000_btn, a_feedrate_adj_event_cb, LV_EVENT_CLICKED, (void*)(intptr_t)1000);
         lv_obj_add_flag(a_feed_plus1000_btn, LV_OBJ_FLAG_HIDDEN);  // Hidden by default
         lv_obj_t *lbl_a_plus1000 = lv_label_create(a_feed_plus1000_btn);

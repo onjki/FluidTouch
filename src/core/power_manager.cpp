@@ -76,8 +76,22 @@ void PowerManager::update(int machine_state) {
     
     // Check for deep sleep timeout (if enabled)
     if (deep_sleep_timeout_sec > 0 && idle_sec >= deep_sleep_timeout_sec) {
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+        // enterDeepSleep() disables every wakeup source, so only the reset
+        // button brings the board back, and a touch does nothing. The GT911
+        // INT line is GPIO42, which is not an LP GPIO on the ESP32-P4
+        // (LP IO is GPIO0-15), so it can't be made a deep-sleep wake source
+        // either. The P4 panels run on USB power, so keep the screen off
+        // instead: touch polling keeps running and any touch wakes it.
+        if (current_state != SCREEN_OFF) {
+            LOG_PRINTLN("PowerManager: Deep sleep timeout reached; P4 keeps the screen off (touch wakes) instead");
+            enterScreenOff();
+        }
+        return;
+#else
         enterDeepSleep();
         return;  // Never returns, but good practice
+#endif
     }
     
     // State machine for screen power management
@@ -213,6 +227,18 @@ void PowerManager::setDimBrightness(uint8_t brightness) {
     }
 }
 
+void PowerManager::setTestTimeouts(uint32_t dim_sec, uint32_t sleep_sec) {
+    // RAM only (never saved): lets the serial console exercise dim/off/wake
+    // without touching the stored settings. A reboot reloads the saved ones.
+    dim_timeout_sec = dim_sec;
+    sleep_timeout_sec = sleep_sec;
+    last_activity_ms = millis();
+}
+
+uint32_t PowerManager::getIdleSeconds() {
+    return (millis() - last_activity_ms) / 1000;
+}
+
 void PowerManager::applyNormalBrightness() {
     if (display_driver) {
         display_driver->setBacklight(normal_brightness);
@@ -265,7 +291,11 @@ void PowerManager::enterDeepSleep() {
     FluidNCClient::disconnect();
     WiFi.disconnect(true);
     WiFi.mode(WIFI_OFF);
+#if !defined(HARDWARE_P4_7) && !defined(HARDWARE_P4_101)
+    // The P4 has no native controller. Wi-Fi (and any BLE) is the C6, which
+    // WiFi.mode(WIFI_OFF) already shuts down.
     btStop();
+#endif
     
     // Disable all wakeup sources except reset button
     esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);

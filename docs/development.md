@@ -35,7 +35,7 @@
     - I2C backlight control
     - Internal battery connector with JST PH 2.0mm 2-pin connector
     - Optional acrylic case includes space for battery (e.g., 1200mAh lithium polymer battery)
-    - ⚠️ **ESP32-S3 ONLY** - ESP32-P4 versions are NOT supported
+    - ESP32-S3 Advance boards. The 7" and 10.1" ESP32-P4 panels use `elecrow-crowpanel-7-p4` and `elecrow-crowpanel-101-p4` (see the README)
     - ⚠️ **Advance Version Compatibility:** Supports hardware Versions 1.2 through 1.5
     - **DIP Switch Configuration:** All versions require DIP switches S0 and S1 set to position 1
     - **Versions 1.3, 1.4 and 1.5:** Fully tested (use `elecrow-crowpanel-7-advance-v13` build environment for all three; v1.4 only changed the boot/reset buttons and v1.5 only changed the silkscreen)
@@ -74,6 +74,10 @@ code .
 - `elecrow-crowpanel-7-basic` - Basic hardware (4MB flash, PWM backlight)
 - `elecrow-crowpanel-7-advance-v12` - Advance v1.2 hardware (16MB flash, I2C backlight)
 - `elecrow-crowpanel-7-advance-v13` - Advance v1.3 hardware (16MB flash, I2C backlight)
+- `elecrow-crowpanel-7-p4` - CrowPanel Advance 7" ESP32-P4 rev v1.x (1024×600, MIPI-DSI, 360 MHz)
+- `elecrow-crowpanel-101-p4` - CrowPanel Advance 10.1" ESP32-P4 rev v1.x, including v1.3 (1024×600, MIPI-DSI, 360 MHz)
+- `elecrow-crowpanel-7-p4-r3` - CrowPanel Advance 7" ESP32-P4 rev 3 (400 MHz)
+- `elecrow-crowpanel-101-p4-r3` - CrowPanel Advance 10.1" ESP32-P4 rev 3 (400 MHz)
 
 **Windows PowerShell:**
 ```powershell

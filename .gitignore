@@ -145,6 +145,9 @@ fluidtouch/
 sim/build/
 sim/data/
 
+# Written by tools/git_version.py before each build
+/include/build_info.h
+
 # Generated when custom_sdkconfig makes the platform rebuild the framework libraries
 /CMakeLists.txt
 /sdkconfig.*

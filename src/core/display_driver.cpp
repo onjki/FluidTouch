@@ -1,6 +1,21 @@
 #include "core/display_driver.h"
+#include "diag/diag_console.h"
 #include <esp_heap_caps.h>
 #include <Wire.h>
+
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+// ESP32-P4 specific includes for MIPI-DSI display
+#include "esp_lcd_ek79007.h"
+#include <driver/gpio.h>
+#include <driver/ledc.h>
+#include <esp_cache.h>
+#include <esp_lcd_mipi_dsi.h>
+#include <esp_lcd_panel_ops.h>
+#include <esp_ldo_regulator.h>
+#include <esp_idf_version.h>
+#include <string.h>
+#else
+// ESP32-S3 uses LovyanGFX
 
 // LovyanGFX constructor
 LGFX::LGFX(void) {
@@ -151,7 +166,7 @@ LGFX::LGFX(void) {
 }
 
 // DisplayDriver constructor
-DisplayDriver::DisplayDriver() : disp(nullptr), disp_draw_buf(nullptr), disp_draw_buf2(nullptr), current_rotation(0) {
+DisplayDriver::DisplayDriver() : disp(nullptr), disp_draw_buf(nullptr), disp_draw_buf2(nullptr), current_rotation(0), ready(false), backlight_percent(0) {
 }
 
 // Initialize display
@@ -331,7 +346,8 @@ bool DisplayDriver::init() {
     
     // Store lcd instance in display user data for flush callback
     lv_display_set_user_data(disp, &lcd);
-    
+    backlight_percent = 100;
+    ready = true;
     return true;
 }
 
@@ -342,9 +358,11 @@ void DisplayDriver::my_disp_flush(lv_display_t *disp, const lv_area_t *area, uin
     uint32_t w = lv_area_get_width(area);
     uint32_t h = lv_area_get_height(area);
     
+    uint32_t t0 = micros();
     lv_draw_sw_rgb565_swap(px_map, w * h);
     lcd->pushImageDMA(area->x1, area->y1, w, h, (uint16_t *)px_map);
-    
+    diagNoteFlush(w * h, micros() - t0);
+
     lv_display_flush_ready(disp);
 }
 
@@ -352,7 +370,8 @@ void DisplayDriver::my_disp_flush(lv_display_t *disp, const lv_area_t *area, uin
 void DisplayDriver::setBacklight(uint8_t brightness_percent) {
     // Clamp to valid percentage range
     if (brightness_percent > 100) brightness_percent = 100;
-    
+    backlight_percent = brightness_percent;
+
     // Convert percentage (0-100) to hardware value (0-255)
     uint8_t hw_value = (brightness_percent * 255) / 100;
     
@@ -434,4 +453,339 @@ void DisplayDriver::setRotation(uint8_t rotation) {
 uint8_t DisplayDriver::getRotation() const {
     return current_rotation;
 }
+
+#endif // !HARDWARE_P4_7 && !HARDWARE_P4_101
+
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+// ============================================================================
+// ESP32-P4 Display Driver Implementation (MIPI-DSI)
+// ============================================================================
+
+#define BL_LEDC_TIMER LEDC_TIMER_1
+#define BL_LEDC_CH    LEDC_CHANNEL_1
+
+static uint16_t* s_dpi_fb = nullptr;
+static bool s_bl_ledc_ready = false;
+static esp_ldo_channel_handle_t ldo_mipi_phy = nullptr;
+static esp_lcd_dsi_bus_handle_t dsi_bus = nullptr;
+static esp_lcd_panel_io_handle_t dbi_io = nullptr;
+static esp_lcd_panel_handle_t panel_handle = nullptr;
+
+// Cache sync helper for DMA
+static void syncRangeC2M(const void* start_ptr, size_t byte_len) {
+    if (!start_ptr || byte_len == 0) {
+        return;
+    }
+    const uintptr_t align = 128;
+    uintptr_t raw_addr = (uintptr_t)start_ptr;
+    uintptr_t aligned_addr = raw_addr & ~(align - 1);
+    size_t head_pad = (size_t)(raw_addr - aligned_addr);
+    size_t aligned_len = ((byte_len + head_pad + align - 1) / align) * align;
+
+    esp_cache_msync(
+        (void*)aligned_addr,
+        aligned_len,
+        ESP_CACHE_MSYNC_FLAG_DIR_C2M
+    );
+}
+
+// Fill DPI framebuffer with solid color
+static void fillDpiFramebuffer(uint16_t rgb565_color) {
+    if (!s_dpi_fb) {
+        return;
+    }
+    size_t total_pixels = (size_t)SCREEN_WIDTH * SCREEN_HEIGHT;
+    for (size_t i = 0; i < total_pixels; i++) {
+        s_dpi_fb[i] = rgb565_color;
+    }
+    syncRangeC2M(s_dpi_fb, total_pixels * sizeof(uint16_t));
+}
+
+// Initialize backlight PWM
+static esp_err_t initBacklightLedc() {
+    if (s_bl_ledc_ready) {
+        return ESP_OK;
+    }
+
+    // Elecrow Lesson07 drives the backlight with PWM on GPIO 31 only
+    // (30 kHz, active high). No separate backlight-power GPIO is in that example.
+    ledc_channel_config_t bl_ch = {};
+    bl_ch.gpio_num = (gpio_num_t)LCD_BL_PIN;
+    bl_ch.speed_mode = LEDC_LOW_SPEED_MODE;
+    bl_ch.channel = BL_LEDC_CH;
+    bl_ch.intr_type = LEDC_INTR_DISABLE;
+    bl_ch.timer_sel = BL_LEDC_TIMER;
+    bl_ch.duty = 0;
+    bl_ch.hpoint = 0;
+    bl_ch.flags.output_invert = 0;
+
+    ledc_timer_config_t bl_timer = {};
+    bl_timer.speed_mode = LEDC_LOW_SPEED_MODE;
+    bl_timer.duty_resolution = LEDC_TIMER_10_BIT;
+    bl_timer.timer_num = BL_LEDC_TIMER;
+    bl_timer.freq_hz = LCD_BL_PWM_HZ;
+    bl_timer.clk_cfg = LEDC_AUTO_CLK;
+
+    esp_err_t err = ledc_timer_config(&bl_timer);
+    if (err != ESP_OK) {
+        return err;
+    }
+    err = ledc_channel_config(&bl_ch);
+    if (err != ESP_OK) {
+        return err;
+    }
+
+    s_bl_ledc_ready = true;
+    return ESP_OK;
+}
+
+// P4-specific DisplayDriver constructor
+DisplayDriver::DisplayDriver()
+    : disp(nullptr),
+      disp_draw_buf(nullptr),
+      disp_draw_buf2(nullptr),
+      current_rotation(0),
+      ready(false),
+      backlight_percent(0) {
+}
+
+// P4-specific init
+bool DisplayDriver::init() {
+    Serial.println("Initializing Elecrow ESP32-P4 via EK79007 MIPI-DSI (1024x600)...");
+    s_dpi_fb = nullptr;
+
+    // Initialize backlight (off initially)
+    esp_err_t err = initBacklightLedc();
+    if (err != ESP_OK) {
+        Serial.printf("ERROR: Backlight LEDC init failed: %s\n", esp_err_to_name(err));
+        return false;
+    }
+    setBacklightOff();
+
+    // Enable MIPI PHY LDO (channel 3, 2.5V)
+    esp_ldo_channel_config_t ldo_cfg = {};
+    ldo_cfg.chan_id = 3;
+    ldo_cfg.voltage_mv = 2500;
+    err = esp_ldo_acquire_channel(&ldo_cfg, &ldo_mipi_phy);
+    if (err != ESP_OK) {
+        Serial.printf("ERROR: Failed to enable MIPI DSI PHY LDO: %s\n", esp_err_to_name(err));
+        return false;
+    }
+
+    // Create MIPI DSI bus
+    esp_lcd_dsi_bus_config_t bus_cfg = EK79007_PANEL_BUS_DSI_2CH_CONFIG();
+    err = esp_lcd_new_dsi_bus(&bus_cfg, &dsi_bus);
+    if (err != ESP_OK) {
+        Serial.printf("ERROR: esp_lcd_new_dsi_bus failed: %s\n", esp_err_to_name(err));
+        return false;
+    }
+
+    // Create MIPI DBI IO
+    esp_lcd_dbi_io_config_t dbi_cfg = EK79007_PANEL_IO_DBI_CONFIG();
+    err = esp_lcd_new_panel_io_dbi(dsi_bus, &dbi_cfg, &dbi_io);
+    if (err != ESP_OK) {
+        Serial.printf("ERROR: esp_lcd_new_panel_io_dbi failed: %s\n", esp_err_to_name(err));
+        return false;
+    }
+
+    // Create MIPI DPI panel config
+    esp_lcd_dpi_panel_config_t dpi_cfg = {};
+    dpi_cfg.virtual_channel = 0;
+    dpi_cfg.dpi_clk_src = MIPI_DSI_DPI_CLK_SRC_DEFAULT;
+    dpi_cfg.dpi_clock_freq_mhz = LCD_DPI_MHZ;
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(6, 0, 0)
+    dpi_cfg.in_color_format = LCD_COLOR_FMT_RGB565;
+#else
+    dpi_cfg.pixel_format = LCD_COLOR_PIXEL_FORMAT_RGB565;
+#endif
+    dpi_cfg.num_fbs = 1;
+    dpi_cfg.video_timing.h_size = SCREEN_WIDTH;
+    dpi_cfg.video_timing.v_size = SCREEN_HEIGHT;
+    dpi_cfg.video_timing.hsync_pulse_width = LCD_HPW;
+    dpi_cfg.video_timing.hsync_back_porch = LCD_HBP;
+    dpi_cfg.video_timing.hsync_front_porch = LCD_HFP;
+    dpi_cfg.video_timing.vsync_pulse_width = LCD_VPW;
+    dpi_cfg.video_timing.vsync_back_porch = LCD_VBP;
+    dpi_cfg.video_timing.vsync_front_porch = LCD_VFP;
+    dpi_cfg.flags.use_dma2d = false;
+
+    // Create EK79007 vendor config
+    ek79007_vendor_config_t vendor_cfg = {};
+    vendor_cfg.init_cmds = nullptr;
+    vendor_cfg.init_cmds_size = 0;
+    vendor_cfg.mipi_config.dsi_bus = dsi_bus;
+    vendor_cfg.mipi_config.dpi_config = &dpi_cfg;
+    vendor_cfg.mipi_config.lane_num = 2;
+
+    // Create EK79007 panel
+    esp_lcd_panel_dev_config_t panel_dev_cfg = {};
+    panel_dev_cfg.reset_gpio_num = LCD_RST_PIN;
+    panel_dev_cfg.rgb_ele_order = LCD_RGB_ELEMENT_ORDER_RGB;
+    panel_dev_cfg.bits_per_pixel = 16;
+    panel_dev_cfg.vendor_config = &vendor_cfg;
+
+    err = esp_lcd_new_panel_ek79007(dbi_io, &panel_dev_cfg, &panel_handle);
+    if (err != ESP_OK) {
+        Serial.printf("ERROR: esp_lcd_new_panel_ek79007 failed: %s\n", esp_err_to_name(err));
+        return false;
+    }
+
+    // Reset and initialize panel
+    err = esp_lcd_panel_reset(panel_handle);
+    if (err != ESP_OK) {
+        Serial.printf("ERROR: esp_lcd_panel_reset failed: %s\n", esp_err_to_name(err));
+        return false;
+    }
+
+    err = esp_lcd_panel_init(panel_handle);
+    if (err != ESP_OK) {
+        Serial.printf("ERROR: esp_lcd_panel_init failed: %s\n", esp_err_to_name(err));
+        return false;
+    }
+
+    // Get framebuffer
+    void* fb_ptr = nullptr;
+    err = esp_lcd_dpi_panel_get_frame_buffer(panel_handle, 1, &fb_ptr);
+    if (err != ESP_OK || !fb_ptr) {
+        Serial.printf("ERROR: esp_lcd_dpi_panel_get_frame_buffer failed: %s\n", esp_err_to_name(err));
+        return false;
+    }
+    s_dpi_fb = (uint16_t*)fb_ptr;
+    Serial.printf("DPI framebuffer acquired at %p\n", s_dpi_fb);
+
+    // Clear screen to black
+    fillDpiFramebuffer(0x0000);
+    
+    // Turn on backlight
+    setBacklight(100);
+
+    // Initialize LVGL
+    lv_init();
+    
+    // Partial stripes in PSRAM. The panel's own DPI framebuffer is full-frame.
+    uint32_t buf_lines = BUFFER_LINES;
+    uint32_t buf_bytes = (uint32_t)SCREEN_WIDTH * buf_lines * sizeof(uint16_t);
+
+    disp_draw_buf = (lv_color_t*)heap_caps_aligned_alloc(128, buf_bytes, MALLOC_CAP_SPIRAM);
+    disp_draw_buf2 = (lv_color_t*)heap_caps_aligned_alloc(128, buf_bytes, MALLOC_CAP_SPIRAM);
+
+    if (!disp_draw_buf || !disp_draw_buf2) {
+        Serial.println("ERROR: Failed to allocate LVGL PSRAM draw buffers!");
+        return false;
+    }
+
+    Serial.printf("LVGL buffers allocated in PSRAM: 2 x %lu bytes\n", (unsigned long)buf_bytes);
+
+    // Create LVGL display
+    disp = lv_display_create(SCREEN_WIDTH, SCREEN_HEIGHT);
+    lv_display_set_color_format(disp, LV_COLOR_FORMAT_RGB565);
+    lv_display_set_flush_cb(disp, my_disp_flush);
+    lv_display_set_buffers(disp, disp_draw_buf, disp_draw_buf2, buf_bytes, LV_DISPLAY_RENDER_MODE_PARTIAL);
+    lv_display_set_user_data(disp, this);
+
+    Serial.println("Elecrow P4 EK79007 display initialized successfully (1024x600)");
+    ready = true;
+    return true;
+}
+
+// P4-specific flush callback
+void DisplayDriver::my_disp_flush(lv_display_t* disp, const lv_area_t* area, uint8_t* px_map) {
+    DisplayDriver* self = (DisplayDriver*)lv_display_get_user_data(disp);
+    if (!self || !s_dpi_fb) {
+        lv_display_flush_ready(disp);
+        return;
+    }
+
+    uint32_t t0 = micros();
+    const int x1 = area->x1;
+    const int y1 = area->y1;
+    const int x2 = area->x2;
+    const int y2 = area->y2;
+    const int w = x2 - x1 + 1;
+    const int h = y2 - y1 + 1;
+    const uint16_t* src = (const uint16_t*)px_map;
+
+    int sync_y_start = 0;
+    int sync_y_end = 0;
+
+    if (self->current_rotation == 2) {
+        // 180-degree rotation
+        for (int row = 0; row < h; row++) {
+            int dst_y = (SCREEN_HEIGHT - 1) - (y1 + row);
+            uint16_t* dst_row = s_dpi_fb + (size_t)dst_y * SCREEN_WIDTH;
+            const uint16_t* src_row = src + (size_t)row * w;
+            for (int col = 0; col < w; col++) {
+                int dst_x = (SCREEN_WIDTH - 1) - (x1 + col);
+                dst_row[dst_x] = src_row[col];
+            }
+        }
+        sync_y_start = (SCREEN_HEIGHT - 1) - y2;
+        sync_y_end = (SCREEN_HEIGHT - 1) - y1 + 1;
+    } else {
+        // Normal orientation
+        for (int row = 0; row < h; row++) {
+            uint16_t* dst = s_dpi_fb + (size_t)(y1 + row) * SCREEN_WIDTH + x1;
+            memcpy(dst, src + (size_t)row * w, (size_t)w * sizeof(uint16_t));
+        }
+        sync_y_start = y1;
+        sync_y_end = y2 + 1;
+    }
+
+    // Sync cache to memory for DMA
+    if (sync_y_end > sync_y_start) {
+        uint16_t* row_start = s_dpi_fb + (size_t)sync_y_start * SCREEN_WIDTH;
+        size_t row_bytes = (size_t)(sync_y_end - sync_y_start) * SCREEN_WIDTH * sizeof(uint16_t);
+        syncRangeC2M(row_start, row_bytes);
+    }
+
+    diagNoteFlush((uint32_t)w * (uint32_t)h, micros() - t0);
+    lv_display_flush_ready(disp);
+}
+
+// P4-specific backlight control
+void DisplayDriver::setBacklight(uint8_t brightness_percent) {
+    if (brightness_percent > 100) {
+        brightness_percent = 100;
+    }
+    backlight_percent = brightness_percent;
+    if (initBacklightLedc() != ESP_OK) {
+        return;
+    }
+
+    uint32_t duty = (1023U * brightness_percent) / 100U;
+    ledc_set_duty(LEDC_LOW_SPEED_MODE, BL_LEDC_CH, duty);
+    ledc_update_duty(LEDC_LOW_SPEED_MODE, BL_LEDC_CH);
+    Serial.printf("Backlight set to: %d%% (duty=%lu)\n", brightness_percent, (unsigned long)duty);
+}
+
+void DisplayDriver::setBacklightOn() {
+    setBacklight(100);
+}
+
+void DisplayDriver::setBacklightOff() {
+    setBacklight(0);
+}
+
+void DisplayDriver::powerDown() {
+    Serial.println("DisplayDriver: Powering down display for deep sleep...");
+    setBacklightOff();
+}
+
+void DisplayDriver::setRotation(uint8_t rotation) {
+    if (rotation != 0 && rotation != 2) {
+        Serial.printf("Invalid rotation %d, must be 0 or 2\n", rotation);
+        return;
+    }
+    current_rotation = rotation;
+    if (disp) {
+        lv_obj_invalidate(lv_screen_active());
+    }
+    Serial.printf("Display rotation set to %d degrees\n", rotation * 90);
+}
+
+uint8_t DisplayDriver::getRotation() const {
+    return current_rotation;
+}
+
+#endif // HARDWARE_P4_7 || HARDWARE_P4_101
 

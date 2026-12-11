@@ -3,11 +3,13 @@
 #include "ui/ui_common.h"
 #include "ui/tabs/control/ui_tab_control_probe.h"
 #include "debug_log.h"
+#include "network/web_log.h"
+#include "config.h"
 #include <WiFi.h>
 #include <ESPmDNS.h>
 #include <SD.h>
-// Both serial modes use UART0 (GPIO43 TX / GPIO44 RX), which is also the debug
-// console (`Serial`):
+// ESP32-S3 CrowPanel: both serial modes use UART0 (GPIO43 TX / GPIO44 RX), which
+// is also the debug console (`Serial`):
 // - "UART": FluidNC wired to the board's UART0 header, which can also supply
 //   the display's 5 V.
 // - "USB CDC": UART0 routed through the on-board CH340 USB-UART bridge to the
@@ -19,7 +21,15 @@
 // and `Serial` (the debug console) stays stopped, so Serial.print() debug calls
 // do nothing. The global `g_serialMuted` flag (declared in debug_log.h) also
 // silences the LOG_* macros, and stopUart0Logging() the core/IDF logging.
+//
+// ESP32-P4 CrowPanel: USB CDC is the native USB port (`Serial` stays the debug
+// console). The FluidNC wired link is UART1 on the Crowtail UART connector
+// (GPIO47 TX / GPIO48 RX) and does not mute debug output.
 static HardwareSerial fluidncUart(0);
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+static HardwareSerial fluidncUart1(1);
+#endif
+static HardwareSerial* activeUart = nullptr;
 //
 // Currently-active serial stream (set on connect, used by all read/write paths).
 // nullptr means no serial connection is active (WebSocket mode or disconnected).
@@ -95,15 +105,29 @@ bool FluidNCClient::connect(const MachineConfig &config) {
     currentConfig = config;
     
     if (config.connection_type == CONN_UART || config.connection_type == CONN_USB_CDC) {
+        bool usb = config.connection_type == CONN_USB_CDC;
+        uint32_t baud = (config.uart_baud_rate > 0) ? config.uart_baud_rate : 115200;
+
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+        // Native USB is the debug console. The Crowtail UART connector is a
+        // separate UART, so debug output stays on USB and is not muted.
+        if (usb) {
+            LOG_PRINTLN("[FluidNC] USB CDC is not a FluidNC link on the CrowPanel P4 (native USB is the debug console)");
+            return false;
+        }
+        LOG_PRINTF("[FluidNC] Connecting via UART1 at %u baud (TX=GPIO%d, RX=GPIO%d)\n",
+                   (unsigned)baud, UART_TX_PIN, UART_RX_PIN);
+        fluidncUart1.setRxBufferSize(2048);
+        fluidncUart1.begin(baud, SERIAL_8N1, UART_RX_PIN, UART_TX_PIN);
+        activeUart = &fluidncUart1;
+#else
         // Both modes are ESP32 UART0 (GPIO43 TX / GPIO44 RX), the debug console:
         // UART wires FluidNC to the board's UART0 header (which can also power
         // the display), USB CDC reaches it through the CH340 on the USB-C jack.
         // The baud rate must match FluidNC's uart for that channel (for USB CDC,
         // `uart3: usb_host: baud:`). Don't plug USB-C in while using the UART0
         // header: the CH340 drives the same RX pin.
-        bool usb = config.connection_type == CONN_USB_CDC;
-        uint32_t baud = (config.uart_baud_rate > 0) ? config.uart_baud_rate : 115200;
-
+        //
         // Pre-mute *before* touching Serial so any LOG_* call from a concurrent
         // task (or from Serial.end() / Serial.begin() internals) can't escape
         // onto the wire as garbage to FluidNC.
@@ -125,6 +149,8 @@ bool FluidNCClient::connect(const MachineConfig &config) {
         delay(100);          // Brief gap so FluidNC's USB host sees a clean re-enumeration
         fluidncUart.setRxBufferSize(2048);
         fluidncUart.begin(baud);
+        activeUart = &fluidncUart;
+#endif
 
         activeSerialMode = config.connection_type;
         uartRxPos = 0;
@@ -135,7 +161,7 @@ bool FluidNCClient::connect(const MachineConfig &config) {
         serialLastRxMs = millis();
         serialProbeSentMs = 0;
         serialLinkLost = false;
-        activeStream = &fluidncUart;
+        activeStream = activeUart;
 
         // FluidNC's USB host typically needs ~500-1500 ms to enumerate the CH340
         // and mount its CDC endpoint. Sending commands before that is just throwing
@@ -145,19 +171,35 @@ bool FluidNCClient::connect(const MachineConfig &config) {
         // doesn't start until after this settle, so the 2 s fallback-polling timeout
         // is measured from a meaningful baseline. A direct UART only needs a
         // moment to drain whatever FluidNC was already sending.
+        char settleLine[180];
+        size_t settlePos = 0;
         uint32_t settleEnd = millis() + (usb ? 1500 : 200);
         while (millis() < settleEnd) {
-            while (fluidncUart.available()) {
-                (void)fluidncUart.read();
+            while (activeUart->available()) {
+                char c = (char)activeUart->read();
                 uartBytesReceived++;
+                if (c == '\n') {
+                    settleLine[settlePos] = '\0';
+                    if (settlePos > 0) webLogMirrorf("[FluidNC] UART rx: %s\n", settleLine);
+                    settlePos = 0;
+                } else if (c != '\r' && settlePos < sizeof(settleLine) - 1) {
+                    settleLine[settlePos++] = c;
+                }
             }
             delay(10);
         }
+        if (settlePos > 0) {
+            settleLine[settlePos] = '\0';
+            webLogMirrorf("[FluidNC] UART rx: %s\n", settleLine);
+        }
+        webLogMirrorf("[FluidNC] UART settle rx=%u tx=%u\n",
+                      (unsigned)uartBytesReceived, (unsigned)uartBytesSent);
 
         // Send a soft "are you there" then enable auto-reporting. If FluidNC
         // missed the first $Report/Interval (still mid-mount), we'll resend
         // it from loop() on a state change or via fallback polling.
-        fluidncUart.print("\n");                       // Flush any partial line
+        activeUart->print("\n");                       // Flush any partial line
+        uartBytesSent += 1;
         sendStartupCommands();
         lastPollingMs = millis() - 1000;
         lastGCodePollMs = millis() - 10000;
@@ -279,10 +321,14 @@ void FluidNCClient::disconnect() {
         rxLineBuffer = "";
     } else
     if (activeSerialMode == CONN_UART || activeSerialMode == CONN_USB_CDC) {
-        // Close UART0 but leave the debug console off (and muted) until the
-        // next boot: FluidNC is still wired to it, so anything printed would
-        // arrive there as commands, including on the way to a reconnect.
-        fluidncUart.end();
+        // Close the FluidNC UART. On the S3 this is UART0, and the debug
+        // console stays off (and muted) until the next boot: FluidNC is still
+        // wired to it, so anything printed would arrive there as commands.
+        // On the P4 this is UART1; USB debug keeps running.
+        if (activeUart) {
+            activeUart->end();
+            activeUart = nullptr;
+        }
         activeSerialMode = CONN_WIFI;
         activeStream = nullptr;
         uartRxPos = 0;
@@ -347,6 +393,18 @@ bool FluidNCClient::isEspNowMode() {
 
 uint32_t FluidNCClient::getUartBytesReceived() {
     return uartBytesReceived;
+}
+
+static char lastStatusReport[180] = "";
+
+uint32_t FluidNCClient::uartBytesSent = 0;
+
+uint32_t FluidNCClient::getUartBytesSent() {
+    return uartBytesSent;
+}
+
+const char* FluidNCClient::getLastStatusReport() {
+    return lastStatusReport;
 }
 
 // ============================================================================
@@ -549,6 +607,18 @@ void FluidNCClient::loop() {
             }
         }
 
+        // Byte counters while the wired link has not yet produced a status
+        // report. The web log keeps these when Serial is muted.
+        if (!currentStatus.is_connected) {
+            static uint32_t last_uart_count_ms = 0;
+            uint32_t count_now = millis();
+            if (count_now - last_uart_count_ms >= 2000) {
+                last_uart_count_ms = count_now;
+                webLogMirrorf("[FluidNC] UART connecting rx=%u tx=%u\n",
+                              (unsigned)uartBytesReceived, (unsigned)uartBytesSent);
+            }
+        }
+
         // Link check (see LINK_IDLE_MS)
         uint32_t nowMs = millis();
         if (received) {
@@ -565,6 +635,7 @@ void FluidNCClient::loop() {
         } else if (currentStatus.is_connected || serialLinkLost) {
             if (serialProbeSentMs == 0 && nowMs - serialLastRxMs >= LINK_IDLE_MS) {
                 activeStream->print("?");
+                uartBytesSent += 1;
                 serialProbeSentMs = nowMs;
             } else if (serialProbeSentMs != 0 && nowMs - serialProbeSentMs >= LINK_PROBE_TIMEOUT_MS) {
                 if (!serialLinkLost) {
@@ -591,10 +662,12 @@ void FluidNCClient::loop() {
             uint32_t now = millis();
             if (now - lastPollingMs >= 1000) {
                 activeStream->print("?");
+                uartBytesSent += 1;
                 lastPollingMs = now;
             }
             if (now - lastGCodePollMs >= 10000) {
                 activeStream->print("$G\n");
+                uartBytesSent += 3;
                 lastGCodePollMs = now;
             }
         }
@@ -698,6 +771,7 @@ void FluidNCClient::sendRaw(const char* data) {
     }
     if (activeStream != nullptr) {
         activeStream->print(data);
+        uartBytesSent += strlen(data);
         return;
     }
     webSocket.send(data);
@@ -873,6 +947,7 @@ void FluidNCClient::handleLine(const char* payload) {
     // Parse different message types
     if (payload[0] == '<') {
         // Status report: <Idle|MPos:0.000,0.000,0.000|WPos:0.000,0.000,0.000|...>
+        snprintf(lastStatusReport, sizeof(lastStatusReport), "%s", payload);
         parseStatusReport(payload);
     } else if (strncmp(payload, "[GC:", 4) == 0) {
         // GCode parser state: [GC:G0 G54 G17 G21 G90 G94 M5 M9 T0 F0 S0]
@@ -1382,6 +1457,14 @@ void FluidNCClient::extractString(const char* str, const char* key, char* dest, 
 
 void FluidNCClient::processUartLine(char* line) {
     const char* payload = line;
+
+    // Until the first status report, every line is the remote diagnosis for a
+    // wired link that never comes up. After that, status traffic would flood
+    // the log; non-status lines still go through the WebSocket path's logger
+    // when that path is in use. UART keeps this connect-only trace.
+    if (!currentStatus.is_connected) {
+        webLogMirrorf("[FluidNC] UART rx: %s\n", payload);
+    }
 
     // FluidNC (4.1.1+) repeats [MSG:RST] once a second after it starts, until
     // the pendant sends a complete line. Our setup commands may have gone out

@@ -6,6 +6,7 @@
 #include "network/fluidnc_client.h"
 #include "network/espnow_crypto.h"
 #include "config.h"
+#include "ui/ui_scale.h"
 #include <Preferences.h>
 
 // Static member initialization
@@ -70,9 +71,16 @@ bool UIMachineSelect::espnow_pair_failed = false;
 lv_obj_t *UIMachineSelect::delete_dialog = nullptr;
 int UIMachineSelect::deleting_index = -1;
 
-// Connection dropdown entries, in order. UART needs the Advance's 5 V UART-IN
-// header; the Basic has none, but USB CDC works through its USB-C jack.
-#ifdef HARDWARE_ADVANCE
+// Connection dropdown entries, in order.
+// P4: Wi-Fi through the onboard C6, and UART1 on the Crowtail UART connector.
+// USB CDC and ESP-NOW are not offered (native USB is the debug console, and
+// esp-hosted does not expose ESP-NOW).
+// Advance S3: UART is the 5 V UART-IN header; USB CDC is the CH340.
+// Basic: no UART header; USB CDC works through the USB-C jack.
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+static const ConnectionType CONNECTION_OPTIONS[] = {CONN_WIFI, CONN_UART};
+static const char *CONNECTION_OPTION_TEXT = "WiFi\nUART";
+#elif defined(HARDWARE_ADVANCE)
 static const ConnectionType CONNECTION_OPTIONS[] = {CONN_WIFI, CONN_UART, CONN_USB_CDC, CONN_ESPNOW};
 static const char *CONNECTION_OPTION_TEXT = "WiFi\nUART\nUSB CDC\nESP-NOW";
 #else
@@ -104,7 +112,7 @@ void UIMachineSelect::show(lv_display_t *disp) {
     
     // Button container for right-aligned buttons
     lv_obj_t *btn_container = lv_obj_create(screen);
-    lv_obj_set_size(btn_container, LV_SIZE_CONTENT, 45);
+    lv_obj_set_size(btn_container, LV_SIZE_CONTENT, ui_y(45));
     lv_obj_align(btn_container, LV_ALIGN_TOP_RIGHT, -20, 11);
     lv_obj_set_flex_flow(btn_container, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(btn_container, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);  // Start = left-to-right within container
@@ -115,7 +123,7 @@ void UIMachineSelect::show(lv_display_t *disp) {
     
     // Add Machine button (initially hidden, in edit mode)
     add_button = lv_btn_create(btn_container);
-    lv_obj_set_size(add_button, 120, 45);
+    lv_obj_set_size(add_button, ui_x(120), ui_y(45));
     lv_obj_set_style_bg_color(add_button, UITheme::BTN_PLAY, 0);
     lv_obj_add_event_cb(add_button, onAddMachine, LV_EVENT_CLICKED, nullptr);
     lv_obj_add_flag(add_button, LV_OBJ_FLAG_HIDDEN);  // Hidden by default
@@ -128,7 +136,7 @@ void UIMachineSelect::show(lv_display_t *disp) {
     
     // Edit Mode toggle button
     edit_mode_button = lv_btn_create(btn_container);
-    lv_obj_set_size(edit_mode_button, 120, 45);
+    lv_obj_set_size(edit_mode_button, ui_x(120), ui_y(45));
     lv_obj_set_style_bg_color(edit_mode_button, UITheme::ACCENT_SECONDARY, 0);
     lv_obj_add_event_cb(edit_mode_button, onEditModeToggle, LV_EVENT_CLICKED, nullptr);
     
@@ -140,7 +148,7 @@ void UIMachineSelect::show(lv_display_t *disp) {
     // Power Off button - only show if power management is enabled
     if (PowerManager::isEnabled()) {
         lv_obj_t *power_off_btn = lv_btn_create(btn_container);
-        lv_obj_set_size(power_off_btn, 120, 45);
+        lv_obj_set_size(power_off_btn, ui_x(120), ui_y(45));
         lv_obj_set_style_bg_color(power_off_btn, lv_color_hex(0xB43000), 0);  // Orange
         lv_obj_add_event_cb(power_off_btn, [](lv_event_t *e) {
             UICommon::showPowerOffConfirmDialog();
@@ -154,7 +162,7 @@ void UIMachineSelect::show(lv_display_t *disp) {
     
     // Machine list container (760px width x 395px height with 20px padding = 720x355 usable)
     list_container = lv_obj_create(screen);
-    lv_obj_set_size(list_container, 760, 395);  // Taller since no subtitle
+    lv_obj_set_size(list_container, ui_x(760), ui_y(395));  // Taller since no subtitle
     lv_obj_set_style_bg_color(list_container, UITheme::BG_MEDIUM, 0);
     lv_obj_set_style_border_width(list_container, 1, 0);
     lv_obj_set_style_border_color(list_container, UITheme::BORDER_MEDIUM, 0);
@@ -228,8 +236,8 @@ void UIMachineSelect::refreshMachineList() {
                 
                 // Machine button - 30px shorter to accommodate control buttons
                 machine_buttons[i] = lv_btn_create(list_container);
-                lv_obj_set_size(machine_buttons[i], 458, 60);  // Reduced from 488 to 458 (-30px)
-                lv_obj_set_pos(machine_buttons[i], 0, y_pos);
+                lv_obj_set_size(machine_buttons[i], ui_x(458), ui_y(60));  // Reduced from 488 to 458 (-30px)
+                lv_obj_set_pos(machine_buttons[i], ui_x(0), y_pos);
                 lv_obj_set_style_bg_color(machine_buttons[i], UITheme::ACCENT_PRIMARY, 0);
                 lv_obj_set_style_bg_color(machine_buttons[i], UITheme::ACCENT_SECONDARY, LV_STATE_PRESSED);
                 // Don't add click event in edit mode - user should use Edit button instead
@@ -244,8 +252,8 @@ void UIMachineSelect::refreshMachineList() {
                 
                 // Move Up button (5px gap from machine button)
                 move_up_buttons[i] = lv_btn_create(list_container);
-                lv_obj_set_size(move_up_buttons[i], 60, 60);  // Match macro list: 60×60
-                lv_obj_set_pos(move_up_buttons[i], 463, y_pos);  // 458 + 5px gap
+                lv_obj_set_size(move_up_buttons[i], ui_x(60), ui_y(60));  // Match macro list: 60×60
+                lv_obj_set_pos(move_up_buttons[i], ui_x(463), y_pos);  // 458 + 5px gap
                 lv_obj_set_style_bg_color(move_up_buttons[i], UITheme::BG_BUTTON, 0);
                 lv_obj_add_event_cb(move_up_buttons[i], onMoveUpMachine, LV_EVENT_CLICKED, (void*)(intptr_t)i);
                 
@@ -261,8 +269,8 @@ void UIMachineSelect::refreshMachineList() {
                 
                 // Move Down button (5px gap from up button)
                 move_down_buttons[i] = lv_btn_create(list_container);
-                lv_obj_set_size(move_down_buttons[i], 60, 60);  // Match macro list: 60×60
-                lv_obj_set_pos(move_down_buttons[i], 528, y_pos);  // 463 + 60 + 5px gap
+                lv_obj_set_size(move_down_buttons[i], ui_x(60), ui_y(60));  // Match macro list: 60×60
+                lv_obj_set_pos(move_down_buttons[i], ui_x(528), y_pos);  // 463 + 60 + 5px gap
                 lv_obj_set_style_bg_color(move_down_buttons[i], UITheme::BG_BUTTON, 0);
                 lv_obj_add_event_cb(move_down_buttons[i], onMoveDownMachine, LV_EVENT_CLICKED, (void*)(intptr_t)i);
                 
@@ -278,8 +286,8 @@ void UIMachineSelect::refreshMachineList() {
                 
                 // Edit button (5px gap from down button)
                 edit_buttons[i] = lv_btn_create(list_container);
-                lv_obj_set_size(edit_buttons[i], 60, 60);  // Match macro list: 60×60
-                lv_obj_set_pos(edit_buttons[i], 593, y_pos);  // 528 + 60 + 5px gap
+                lv_obj_set_size(edit_buttons[i], ui_x(60), ui_y(60));  // Match macro list: 60×60
+                lv_obj_set_pos(edit_buttons[i], ui_x(593), y_pos);  // 528 + 60 + 5px gap
                 lv_obj_set_style_bg_color(edit_buttons[i], UITheme::ACCENT_SECONDARY, 0);
                 lv_obj_add_event_cb(edit_buttons[i], onEditMachine, LV_EVENT_CLICKED, (void*)(intptr_t)i);
                 
@@ -290,8 +298,8 @@ void UIMachineSelect::refreshMachineList() {
                 
                 // Delete button (5px gap from edit button)
                 delete_buttons[i] = lv_btn_create(list_container);
-                lv_obj_set_size(delete_buttons[i], 60, 60);  // Match macro list: 60×60
-                lv_obj_set_pos(delete_buttons[i], 658, y_pos);  // 593 + 60 + 5px gap
+                lv_obj_set_size(delete_buttons[i], ui_x(60), ui_y(60));  // Match macro list: 60×60
+                lv_obj_set_pos(delete_buttons[i], ui_x(658), y_pos);  // 593 + 60 + 5px gap
                 lv_obj_set_style_bg_color(delete_buttons[i], UITheme::STATE_ALARM, 0);
                 lv_obj_add_event_cb(delete_buttons[i], onDeleteMachine, LV_EVENT_CLICKED, (void*)(intptr_t)i);
                 
@@ -320,7 +328,7 @@ void UIMachineSelect::refreshMachineList() {
                 // Machine button - sized for 2 rows of 2 buttons (4 machines total)
                 // Container: 720px usable (760 - 40 padding), with 20px gap = 340px per button (conservative)
                 machine_buttons[i] = lv_btn_create(list_container);
-                lv_obj_set_size(machine_buttons[i], 349, 167);  // Width: 349px (+1), Height: 167px
+                lv_obj_set_size(machine_buttons[i], ui_x(349), ui_y(167));  // Width: 349px (+1), Height: 167px
                 lv_obj_set_style_bg_color(machine_buttons[i], UITheme::ACCENT_PRIMARY, 0);
                 lv_obj_set_style_bg_color(machine_buttons[i], UITheme::ACCENT_SECONDARY, LV_STATE_PRESSED);
                 lv_obj_add_event_cb(machine_buttons[i], onMachineSelected, LV_EVENT_CLICKED, (void*)(intptr_t)i);
@@ -506,7 +514,7 @@ void UIMachineSelect::onMachineSelected(lv_event_t *e) {
         
         // Show warning dialog (consistent with System Options popup style)
         lv_obj_t *dialog = lv_obj_create(backdrop);
-        lv_obj_set_size(dialog, 600, 300);
+        lv_obj_set_size(dialog, ui_x(600), ui_y(300));
         lv_obj_center(dialog);
         lv_obj_set_style_bg_color(dialog, UITheme::BG_MEDIUM, 0);
         lv_obj_set_style_border_width(dialog, 3, 0);
@@ -541,7 +549,7 @@ void UIMachineSelect::onMachineSelected(lv_event_t *e) {
         
         // Button container (positioned at bottom)
         lv_obj_t *btn_container = lv_obj_create(dialog);
-        lv_obj_set_size(btn_container, 560, 60);
+        lv_obj_set_size(btn_container, ui_x(560), ui_y(60));
         lv_obj_set_style_bg_opa(btn_container, LV_OPA_TRANSP, 0);
         lv_obj_set_style_border_width(btn_container, 0, 0);
         lv_obj_set_style_pad_all(btn_container, 0, 0);
@@ -550,7 +558,7 @@ void UIMachineSelect::onMachineSelected(lv_event_t *e) {
         
         // OK button (centered in button container)
         lv_obj_t *btn_ok = lv_button_create(btn_container);
-        lv_obj_set_size(btn_ok, 160, 50);
+        lv_obj_set_size(btn_ok, ui_x(160), ui_y(50));
         lv_obj_center(btn_ok);
         lv_obj_set_style_bg_color(btn_ok, UITheme::BTN_PLAY, 0);
         lv_obj_t *lbl_ok = lv_label_create(btn_ok);
@@ -869,7 +877,7 @@ void UIMachineSelect::showConfigDialog(int index) {
     
     // Scrollable dialog content container (780x460 to fit on screen with margin)
     dialog_content = lv_obj_create(config_dialog);
-    lv_obj_set_size(dialog_content, 780, 460);
+    lv_obj_set_size(dialog_content, ui_x(780), ui_y(460));
     lv_obj_center(dialog_content);
     lv_obj_set_style_bg_color(dialog_content, UITheme::BG_MEDIUM, 0);
     lv_obj_set_style_border_color(dialog_content, UITheme::BORDER_MEDIUM, 0);
@@ -883,13 +891,13 @@ void UIMachineSelect::showConfigDialog(int index) {
     lv_label_set_text(dlg_title, is_new ? "ADD MACHINE" : "EDIT MACHINE");
     lv_obj_set_style_text_font(dlg_title, &lv_font_montserrat_18, 0);
     lv_obj_set_style_text_color(dlg_title, UITheme::TEXT_DISABLED, 0);  // Gray color
-    lv_obj_set_pos(dlg_title, 0, 0);
+    lv_obj_set_pos(dlg_title, ui_x(0), ui_y(0));
     lv_obj_set_width(dlg_title, 740);  // 780 - 40px padding
     
     // Main 2-column container for fields
     lv_obj_t *fields_container = lv_obj_create(dialog_content);
-    lv_obj_set_size(fields_container, 740, LV_SIZE_CONTENT);  // 780 - 40px padding
-    lv_obj_set_pos(fields_container, 0, 35);  // Below title
+    lv_obj_set_size(fields_container, ui_x(740), LV_SIZE_CONTENT);  // 780 - 40px padding
+    lv_obj_set_pos(fields_container, ui_x(0), ui_y(35));  // Below title
     lv_obj_set_flex_flow(fields_container, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(fields_container, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
     lv_obj_set_style_pad_all(fields_container, 0, 0);
@@ -981,7 +989,7 @@ void UIMachineSelect::showConfigDialog(int index) {
     lv_obj_set_style_text_color(lbl_espnow_hint, UITheme::TEXT_MEDIUM, 0);
 
     btn_espnow_pair = lv_btn_create(espnow_panel);
-    lv_obj_set_size(btn_espnow_pair, 220, 48);
+    lv_obj_set_size(btn_espnow_pair, ui_x(220), ui_y(48));
     lv_obj_add_event_cb(btn_espnow_pair, onEspNowPair, LV_EVENT_CLICKED, nullptr);
     lbl_espnow_pair = lv_label_create(btn_espnow_pair);
     lv_obj_set_style_text_font(lbl_espnow_pair, &lv_font_montserrat_18, 0);
@@ -1090,8 +1098,8 @@ void UIMachineSelect::showConfigDialog(int index) {
     // "Load this machine at startup" row, above the buttons: turns off the
     // machine select screen and makes this the machine loaded at startup
     lv_obj_t *autoload_row = lv_obj_create(dialog_content);
-    lv_obj_set_size(autoload_row, 740, 40);
-    lv_obj_set_pos(autoload_row, 0, 315);
+    lv_obj_set_size(autoload_row, ui_x(740), ui_y(40));
+    lv_obj_set_pos(autoload_row, ui_x(0), ui_y(315));
     lv_obj_set_flex_flow(autoload_row, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(autoload_row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_all(autoload_row, 0, 0);
@@ -1119,8 +1127,8 @@ void UIMachineSelect::showConfigDialog(int index) {
 
     // Button container at bottom with absolute positioning
     lv_obj_t *btn_container = lv_obj_create(dialog_content);
-    lv_obj_set_size(btn_container, 740, 50);  // 780 - 40px padding
-    lv_obj_set_pos(btn_container, 0, 370);  // 460 - 20 padding - 50 height - 20 gap = 370
+    lv_obj_set_size(btn_container, ui_x(740), ui_y(50));  // 780 - 40px padding
+    lv_obj_set_pos(btn_container, ui_x(0), ui_y(370));  // 460 - 20 padding - 50 height - 20 gap = 370
     lv_obj_set_flex_flow(btn_container, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(btn_container, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
     lv_obj_set_style_pad_all(btn_container, 0, 0);
@@ -1128,7 +1136,7 @@ void UIMachineSelect::showConfigDialog(int index) {
     lv_obj_set_style_bg_opa(btn_container, LV_OPA_TRANSP, 0);
     
     lv_obj_t *btn_save = lv_btn_create(btn_container);
-    lv_obj_set_size(btn_save, LV_PCT(48), 50);
+    lv_obj_set_size(btn_save, LV_PCT(48), ui_y(50));
     lv_obj_set_style_bg_color(btn_save, UITheme::BTN_PLAY, 0);
     lv_obj_add_event_cb(btn_save, onConfigSave, LV_EVENT_CLICKED, nullptr);
     
@@ -1138,7 +1146,7 @@ void UIMachineSelect::showConfigDialog(int index) {
     lv_obj_center(lbl_save);
     
     lv_obj_t *btn_cancel = lv_btn_create(btn_container);
-    lv_obj_set_size(btn_cancel, LV_PCT(48), 50);
+    lv_obj_set_size(btn_cancel, LV_PCT(48), ui_y(50));
     lv_obj_set_style_bg_color(btn_cancel, UITheme::BG_BUTTON, 0);
     lv_obj_add_event_cb(btn_cancel, onConfigCancel, LV_EVENT_CLICKED, nullptr);
     
@@ -1184,7 +1192,7 @@ void UIMachineSelect::showDeleteConfirmDialog(int index) {
     
     // Dialog content box
     lv_obj_t *content = lv_obj_create(delete_dialog);
-    lv_obj_set_size(content, 500, 200);
+    lv_obj_set_size(content, ui_x(500), ui_y(200));
     lv_obj_center(content);
     lv_obj_set_style_bg_color(content, UITheme::BG_MEDIUM, 0);
     lv_obj_set_style_border_color(content, UITheme::STATE_ALARM, 0);
@@ -1225,7 +1233,7 @@ void UIMachineSelect::showDeleteConfirmDialog(int index) {
     
     // Cancel button
     lv_obj_t *cancel_btn = lv_btn_create(btn_container);
-    lv_obj_set_size(cancel_btn, 180, 50);
+    lv_obj_set_size(cancel_btn, ui_x(180), ui_y(50));
     lv_obj_set_style_bg_color(cancel_btn, UITheme::BG_BUTTON, 0);
     lv_obj_add_event_cb(cancel_btn, onDeleteCancel, LV_EVENT_CLICKED, nullptr);
     
@@ -1236,7 +1244,7 @@ void UIMachineSelect::showDeleteConfirmDialog(int index) {
     
     // Delete button
     lv_obj_t *delete_btn = lv_btn_create(btn_container);
-    lv_obj_set_size(delete_btn, 180, 50);
+    lv_obj_set_size(delete_btn, ui_x(180), ui_y(50));
     lv_obj_set_style_bg_color(delete_btn, UITheme::STATE_ALARM, 0);
     lv_obj_add_event_cb(delete_btn, onDeleteConfirm, LV_EVENT_CLICKED, nullptr);
     
@@ -1263,7 +1271,7 @@ void UIMachineSelect::showKeyboard(lv_obj_t *ta) {
     if (!keyboard) {
         // Create keyboard at screen level (not inside dialog) so it stays fixed at bottom
         keyboard = lv_keyboard_create(lv_scr_act());
-        lv_obj_set_size(keyboard, SCREEN_WIDTH, 220);
+        lv_obj_set_size(keyboard, SCREEN_WIDTH, ui_y(220));
         lv_obj_align(keyboard, LV_ALIGN_BOTTOM_MID, 0, 0);
         lv_obj_set_style_text_font(keyboard, &lv_font_montserrat_20, 0);  // Larger font for better visibility
         
