@@ -2,6 +2,7 @@
 #include "core/display_driver.h"
 #include "core/power_manager.h"
 #include "diag/diag_console.h"
+#include "debug_log.h"
 #include <Wire.h>
 #include <stdio.h>
 #if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
@@ -234,6 +235,8 @@ void TouchDriver::my_touchpad_read(lv_indev_t *indev, lv_indev_data_t *data) {
         // restore brightness but suppress the touch from reaching LVGL
         if (PowerManager::getCurrentState() != PowerManager::FULL_BRIGHTNESS) {
             touchPoint.waking_from_dim = true;
+            LOG_PRINTF("Touch: wake tap (power state %d), not passed to LVGL\n",
+                       (int)PowerManager::getCurrentState());
         }
         // Notify power manager of user activity (restores brightness)
         PowerManager::onUserActivity();

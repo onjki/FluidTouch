@@ -48,6 +48,10 @@ public:
         SCREEN_OFF
     };
     static PowerState getCurrentState() { return current_state; }
+
+    // Serial-console test hooks (RAM only, never saved to NVS)
+    static void setTestTimeouts(uint32_t dim_sec, uint32_t sleep_sec);
+    static uint32_t getIdleSeconds();
     
 private:
     static DisplayDriver* display_driver;

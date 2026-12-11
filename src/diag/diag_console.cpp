@@ -7,6 +7,7 @@
 #include "debug_log.h"
 #include "core/display_driver.h"
 #include "core/touch_driver.h"
+#include "core/power_manager.h"
 #include "network/fluidnc_client.h"
 #include "ui/machine_config.h"
 #include "ui/ui_common.h"
@@ -262,6 +263,8 @@ void cmdHelp() {
     reply("log on|off");
     reply("rot");
     reply("rot 0|180");
+    reply("pm");
+    reply("pm test <dim_s> <off_s> (RAM only, reboot restores)");
     reply("reboot");
     reply("factoryreset");
     reply("clicks inject LVGL pointer events only");
@@ -321,6 +324,27 @@ void cmdStatus() {
 #else
     replyf("status sd=%s", UploadManager::isMounted() ? "PASS mounted" : "SKIP not mounted");
 #endif
+}
+
+void cmdPm(char* args) {
+    unsigned d = 0, o = 0;
+    if (args && strncmp(args, "test", 4) == 0) {
+        if (sscanf(args + 4, "%u %u", &d, &o) != 2 || d == 0 || o <= d) {
+            reply("pm FAIL expected: pm test <dim_s> <off_s>, off_s > dim_s > 0");
+            return;
+        }
+        PowerManager::setTestTimeouts(d, o);
+    }
+    static const char* names[] = {"FULL", "DIMMED", "SCREEN_OFF"};
+    int st = (int)PowerManager::getCurrentState();
+    DisplayDriver* dd = UICommon::getDisplayDriver();
+    replyf("pm state=%s enabled=%d dim=%lu off=%lu deep=%lu idle=%lu bl=%u",
+           (st >= 0 && st <= 2) ? names[st] : "?", PowerManager::isEnabled() ? 1 : 0,
+           (unsigned long)PowerManager::getDimTimeout(),
+           (unsigned long)PowerManager::getSleepTimeout(),
+           (unsigned long)PowerManager::getDeepSleepTimeout(),
+           (unsigned long)PowerManager::getIdleSeconds(),
+           dd ? (unsigned)dd->getBacklight() : 0u);
 }
 
 void cmdI2CScan() {
@@ -593,6 +617,7 @@ void dispatch(char* line) {
     else if (strcmp(line, "uart") == 0) cmdUart();
     else if (strcmp(line, "log") == 0) cmdLog(args);
     else if (strcmp(line, "rot") == 0) cmdRot(args);
+    else if (strcmp(line, "pm") == 0) cmdPm(args);
     else if (strcmp(line, "reboot") == 0) cmdReboot();
     else if (strcmp(line, "factoryreset") == 0) cmdFactoryReset();
     else if (strcmp(line, "release") == 0) {
