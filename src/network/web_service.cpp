@@ -85,80 +85,119 @@ static const char* stateName(MachineState state) {
 }
 
 static const char k_logs_page[] = R"HTML(<!DOCTYPE html>
-<html><head>
+<html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FluidTouch log</title>
+<title>FluidTouch · Diagnostics</title>
 <style>
-body{margin:0;background:#111;color:#d7d7d7;font:14px/1.4 ui-monospace,monospace}
-header{display:flex;gap:12px;align-items:center;padding:8px 12px;background:#1b1b1b;position:sticky;top:0}
-a{color:#7ddec8}
-button,input{font:inherit;background:#222;color:#eee;border:1px solid #444;border-radius:4px;padding:6px 8px}
-button{cursor:pointer}
-#log{white-space:pre-wrap;word-break:break-word;margin:0;padding:12px;min-height:50vh}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-label.chk{font-family:sans-serif}
-</style></head><body>
-<header>
-<div class="row">
-<button id="clear" type="button">Clear</button>
-<label class="chk"><input id="follow" type="checkbox" checked> auto-scroll</label>
-<a href="/update">Firmware update</a>
-</div>
-</header>
-<pre id="log"></pre>
-<form id="cmd" class="row" style="padding:8px 12px">
-<input id="cmdtext" placeholder="diag command" size="40" autocomplete="off">
-<button type="submit">Send</button>
-<span id="cmdmsg"></span>
-</form>
-<form id="sta" class="row" style="padding:0 12px 8px">
-<input name="ssid" placeholder="panel Wi-Fi SSID" maxlength="32">
-<input name="password" type="password" placeholder="Wi-Fi password" maxlength="63">
-<button type="submit">Save panel Wi-Fi</button>
-</form>
-<form id="pw" class="row" style="padding:0 12px 16px">
-<input name="password" type="password" placeholder="web password (empty = open)" maxlength="40">
-<button type="submit">Save web password</button>
-<span id="formmsg"></span>
-</form>
-<p style="padding:0 12px 16px;font-family:sans-serif;color:#888">
-While a UART machine is connecting, this page shows each received line and the rx/tx byte counters.
-tap, click, press, release, swipe, factoryreset, wifiset and wifitest are refused here.
-User name for the login can be anything; the password is the one saved above. Empty means no login.
-</p>
-<script>
-const log=document.getElementById('log');
-const follow=document.getElementById('follow');
-function append(text){
-  if(!text) return;
-  log.textContent+=text;
-  if(log.textContent.length>80000) log.textContent=log.textContent.slice(-60000);
-  if(follow.checked) log.scrollTop=log.scrollHeight;
+*{box-sizing:border-box}
+:root{color-scheme:dark;--edge:#2c3e49;--accent:#55e2c0;--muted:#a0b5c1}
+body{margin:0;background:#0c141b;color:#e5eff4;font:14px/1.45 system-ui,sans-serif;height:100vh;height:100dvh;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr);padding:0 clamp(8px,3vw,40px) clamp(8px,3vw,32px)}
+header,nav,.bar,form,.tools{display:flex;align-items:center;gap:10px}
+header,.bar{justify-content:space-between}
+header{padding:16px 0}
+strong{font-size:19px;letter-spacing:-.6px}
+strong span,a,.prompt{color:var(--accent)}
+a{text-decoration:none}
+a:hover{text-decoration:underline}
+main,dialog{background:#14212b;border:1px solid var(--edge);border-radius:12px;overflow:hidden}
+main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0}
+.bar,form{padding:10px 14px}
+h1,h2{margin:0;font-size:16px}
+input,button{font:inherit;color:inherit;min-width:0;padding:8px 12px;background:#1b2d39;border:1px solid #3d5261;border-radius:7px}
+button,label{cursor:pointer}
+button:hover{border-color:var(--accent)}
+button[type=submit]{background:var(--accent);color:#072620;border:0;font-weight:650}
+input{background:#0b151e;accent-color:var(--accent)}
+input[type=checkbox]{vertical-align:middle}
+:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#log{margin:0;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;overflow-anchor:none;white-space:pre-wrap;overflow-wrap:anywhere;background:#080f15;color:#d2e2eb;font:13px/1.65 ui-monospace,Consolas,monospace;padding:14px 16px;border-block:1px solid var(--edge)}
+#log:empty:before{content:"Waiting for log messages…";color:var(--muted)}
+#cmd{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px}
+#cmdtext{font:14px/1.5 ui-monospace,monospace;width:100%}
+.prompt{font:700 18px monospace}
+output{display:block;grid-column:1/-1;color:var(--muted);overflow:auto;max-height:12vh;overflow-wrap:anywhere}
+output:empty{display:none}
+dialog{width:min(440px,94vw);max-height:90dvh;overflow:auto;padding:18px;color:inherit}
+dialog::backdrop{background:#03090dcc}
+dialog form{padding:14px 0;display:grid;align-items:stretch;border-top:1px solid var(--edge)}
+dialog .bar{padding:0 0 12px}
+small{color:var(--muted)}
+@media(max-width:540px),(max-height:440px){
+ header,.bar,form{padding:6px}body{font-size:12px}strong{font-size:16px}h1{font-size:14px}
+ nav,.tools{gap:6px}button,input{padding:6px 8px}#log{padding:9px;font-size:12px}
 }
+</style></head><body>
+<header><strong>Fluid<span>Touch</span></strong><nav><a href="/update">Firmware update</a><button id="settings">Settings</button></nav></header>
+<main>
+<div class="bar"><h1>Panel log</h1><div class="tools">
+<label><input id="follow" type="checkbox" checked> Auto-scroll</label>
+<button id="clear" type="button">Clear</button></div></div>
+<pre id="log" tabindex="0" aria-label="Panel log messages"></pre>
+<form id="cmd"><span class="prompt" aria-hidden="true">&gt;</span>
+<input id="cmdtext" aria-label="Diagnostic command" placeholder="Diagnostic command" autocomplete="off" spellcheck="false" required>
+<button type="submit">Send</button><output id="cmdmsg"></output></form>
+</main>
+<dialog id="panel">
+<div class="bar"><h2>Panel settings</h2><button id="close">Close</button></div>
+<form id="sta"><b>Wi-Fi</b>
+<input name="ssid" aria-label="Network name" placeholder="Network name (SSID)" required maxlength="32">
+<input name="password" type="password" aria-label="Wi-Fi password" placeholder="Wi-Fi password" maxlength="63">
+<button type="submit">Save panel Wi-Fi</button><output></output></form>
+<form id="pw"><b>Web access</b><small>Any username works. Saving an empty password disables login.</small>
+<input name="password" type="password" aria-label="Web password" placeholder="Web password" maxlength="40">
+<button type="submit">Save web password</button><output></output></form>
+<small>During UART connection, the log includes received lines and byte counts. Remote commands exclude tap, click, press, release, swipe, factoryreset, wifiset and wifitest.</small>
+</dialog>
+<script>
+const byId=id=>document.getElementById(id);
+const log=byId('log'), follow=byId('follow'), panel=byId('panel');
+byId('settings').onclick=()=>panel.showModal();
+byId('close').onclick=()=>panel.close();
+function tail(){if(follow.checked) log.scrollTop=log.scrollHeight;}
+follow.onchange=tail;
+new ResizeObserver(tail).observe(log);
 const es=new EventSource('/logs/stream');
-es.onmessage=ev=>append(ev.data?ev.data+'\n':'');
-document.getElementById('clear').onclick=()=>{
-  fetch('/logs/clear',{method:'POST'}).then(()=>{log.textContent='';});
+let length=0;
+es.onmessage=ev=>{
+  if(!ev.data)return;
+  const text=ev.data+'\n';
+  log.append(document.createTextNode(text));
+  length+=text.length;
+  if(length>80000){
+    const height=log.scrollHeight,top=log.scrollTop;
+    while(length>60000 && log.childNodes.length>1){
+      length-=log.firstChild.length;
+      log.firstChild.remove();
+    }
+    if(!follow.checked)log.scrollTop=top-(height-log.scrollHeight);
+  }
+  tail();
 };
-document.getElementById('cmd').onsubmit=ev=>{
-  ev.preventDefault();
-  const v=document.getElementById('cmdtext').value;
-  fetch('/logs/cmd',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'cmd='+encodeURIComponent(v)})
-    .then(r=>r.text()).then(t=>{document.getElementById('cmdmsg').textContent=t;});
+async function post(url,body){
+  const r=await fetch(url,{method:'POST',body});
+  const msg=await r.text();
+  if(!r.ok)throw Error(msg||r.statusText);
+  return msg;
+}
+byId('clear').onclick=async()=>{
+  try{await post('/logs/clear');log.replaceChildren();length=0;byId('cmdmsg').textContent='';}
+  catch(e){byId('cmdmsg').textContent=e.message;}
 };
-function postForm(id,url){
-  document.getElementById(id).onsubmit=ev=>{
+function bind(id,url){
+  const form=byId(id),out=form.querySelector('output');
+  form.onsubmit=async ev=>{
     ev.preventDefault();
-    const body=new URLSearchParams(new FormData(ev.target));
-    fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body})
-      .then(r=>r.text()).then(t=>{document.getElementById('formmsg').textContent=t;});
+    if(id==='pw'&&!form.elements.password.value&&!confirm('Disable web login?'))return;
+    const body=id==='cmd'?new URLSearchParams({cmd:byId('cmdtext').value}):new URLSearchParams(new FormData(form));
+    try{out.textContent=await post(url,body);}
+    catch(e){out.textContent=e.message;}
   };
 }
-postForm('sta','/logs/station');
-postForm('pw','/logs/password');
-</script>
-</body></html>)HTML";
+bind('cmd','/logs/cmd');
+bind('sta','/logs/station');
+bind('pw','/logs/password');
+</script></body></html>)HTML";
 
 static void handleLogs() {
     if (!allow()) return;
