@@ -2,8 +2,11 @@
 #include "ui/ui_theme.h"
 #include "config.h"
 #include "network/screenshot_server.h"
+#include "network/web_service.h"
 #include "network/fluidnc_client.h"
 #include <WiFi.h>
+#include <cstring>
+#include <stdio.h>
 
 // Static member initialization
 lv_obj_t *UITabSettingsAbout::screenshot_link_label = nullptr;
@@ -97,18 +100,20 @@ void UITabSettingsAbout::create(lv_obj_t *tab) {
     
     // Screenshot title
     lv_obj_t *screenshot_title = lv_label_create(screenshot_column);
-    lv_label_set_text(screenshot_title, "Screenshot Server");
+    lv_label_set_text(screenshot_title, "Web log and update");
     lv_obj_set_style_text_font(screenshot_title, &lv_font_montserrat_20, 0);
     lv_obj_set_style_text_color(screenshot_title, UITheme::ACCENT_SECONDARY, 0);
     
     // Screenshot link
     screenshot_link_label = lv_label_create(screenshot_column);
-    lv_obj_set_style_text_font(screenshot_link_label, &lv_font_montserrat_16, 0);
+    lv_obj_set_width(screenshot_link_label, 260);
+    lv_label_set_long_mode(screenshot_link_label, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_font(screenshot_link_label, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_align(screenshot_link_label, LV_TEXT_ALIGN_CENTER, 0);
     
     // Screenshot QR code
     screenshot_qr = lv_qrcode_create(screenshot_column);
-    lv_qrcode_set_size(screenshot_qr, 150);
+    lv_qrcode_set_size(screenshot_qr, 130);
     lv_qrcode_set_dark_color(screenshot_qr, lv_color_white());
     lv_qrcode_set_light_color(screenshot_qr, UITheme::BG_MEDIUM);
     
@@ -128,24 +133,34 @@ void UITabSettingsAbout::update() {
         }
     }
 
-    // Only update screenshot URL once when WiFi connects
-    if (wifi_url_set) return;
-    
-    if (WiFi.status() == WL_CONNECTED) {
-        String url = "http://" + WiFi.localIP().toString();
-        lv_label_set_text(screenshot_link_label, url.c_str());
-        lv_obj_set_style_text_color(screenshot_link_label, UITheme::UI_INFO, 0);
-        
-        // Update QR code with URL
-        lv_qrcode_update(screenshot_qr, url.c_str(), url.length());
-        lv_obj_clear_flag(screenshot_qr, LV_OBJ_FLAG_HIDDEN);
-        
-        wifi_url_set = true;  // Mark as set, don't update again
-    } else {
-        lv_label_set_text(screenshot_link_label, "WiFi not\nconnected");
-        lv_obj_set_style_text_color(screenshot_link_label, UITheme::TEXT_DISABLED, 0);
-        
-        // Hide QR code when not connected
-        lv_obj_add_flag(screenshot_qr, LV_OBJ_FLAG_HIDDEN);
+    // Refresh when the station address changes (DHCP, or Wi-Fi that joins
+    // after the About tab was created).
+    static char shown[240];
+    String logs = WebService::logsUrl();
+    if (logs.length() == 0) {
+        if (strcmp(shown, "off") != 0) {
+            lv_label_set_text(screenshot_link_label, "WiFi not\nconnected");
+            lv_obj_set_style_text_color(screenshot_link_label, UITheme::TEXT_DISABLED, 0);
+            lv_obj_add_flag(screenshot_qr, LV_OBJ_FLAG_HIDDEN);
+            strncpy(shown, "off", sizeof(shown) - 1);
+            shown[sizeof(shown) - 1] = '\0';
+        }
+        return;
     }
+    String update = WebService::updateUrl();
+    char buf[240];
+#if ENABLE_SCREENSHOT_SERVER
+    String shot = "http://" + WiFi.localIP().toString() + "/";
+    snprintf(buf, sizeof(buf), "%s\n%s\nScreenshot %s", logs.c_str(), update.c_str(), shot.c_str());
+#else
+    snprintf(buf, sizeof(buf), "%s\n%s", logs.c_str(), update.c_str());
+#endif
+    if (strcmp(shown, buf) == 0) return;
+    strncpy(shown, buf, sizeof(shown) - 1);
+    shown[sizeof(shown) - 1] = '\0';
+    lv_label_set_text(screenshot_link_label, buf);
+    lv_obj_set_style_text_color(screenshot_link_label, UITheme::UI_INFO, 0);
+    lv_qrcode_update(screenshot_qr, logs.c_str(), logs.length());
+    lv_obj_clear_flag(screenshot_qr, LV_OBJ_FLAG_HIDDEN);
+    wifi_url_set = true;
 }

@@ -157,6 +157,9 @@ public:
 
     // Get count of bytes received over the active serial stream (debug)
     static uint32_t getUartBytesReceived();
+    static uint32_t getUartBytesSent();
+    // Last FluidNC status report (`<...>`), empty until one arrives. Not a command.
+    static const char* getLastStatusReport();
 
     // Start an XModem file upload from the Display SD card to FluidNC over the
     // active serial stream (UART or USB CDC).
@@ -241,6 +244,7 @@ private:
     static char uartRxBuffer[512];
     static uint16_t uartRxPos;
     static uint32_t uartBytesReceived;  // Total bytes received over serial stream (debug counter)
+    static uint32_t uartBytesSent;
 
     // XModem transfer state and task (UART / USB CDC)
     static XModemTransferState xmodemTransferState;

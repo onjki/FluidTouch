@@ -6,6 +6,7 @@
 #include "network/fluidnc_client.h"
 #include "network/espnow_crypto.h"
 #include "config.h"
+#include "ui/ui_scale.h"
 #include <Preferences.h>
 
 // Static member initialization
@@ -70,9 +71,16 @@ bool UIMachineSelect::espnow_pair_failed = false;
 lv_obj_t *UIMachineSelect::delete_dialog = nullptr;
 int UIMachineSelect::deleting_index = -1;
 
-// Connection dropdown entries, in order. UART needs the Advance's 5 V UART-IN
-// header; the Basic has none, but USB CDC works through its USB-C jack.
-#ifdef HARDWARE_ADVANCE
+// Connection dropdown entries, in order.
+// P4: Wi-Fi through the onboard C6, and UART1 on the Crowtail UART connector.
+// USB CDC and ESP-NOW are not offered (native USB is the debug console, and
+// esp-hosted does not expose ESP-NOW).
+// Advance S3: UART is the 5 V UART-IN header; USB CDC is the CH340.
+// Basic: no UART header; USB CDC works through the USB-C jack.
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+static const ConnectionType CONNECTION_OPTIONS[] = {CONN_WIFI, CONN_UART};
+static const char *CONNECTION_OPTION_TEXT = "WiFi\nUART";
+#elif defined(HARDWARE_ADVANCE)
 static const ConnectionType CONNECTION_OPTIONS[] = {CONN_WIFI, CONN_UART, CONN_USB_CDC, CONN_ESPNOW};
 static const char *CONNECTION_OPTION_TEXT = "WiFi\nUART\nUSB CDC\nESP-NOW";
 #else
@@ -104,7 +112,7 @@ void UIMachineSelect::show(lv_display_t *disp) {
     
     // Button container for right-aligned buttons
     lv_obj_t *btn_container = lv_obj_create(screen);
-    lv_obj_set_size(btn_container, LV_SIZE_CONTENT, 45);
+    lv_obj_set_size(btn_container, LV_SIZE_CONTENT, ui_y(45));
     lv_obj_align(btn_container, LV_ALIGN_TOP_RIGHT, -20, 11);
     lv_obj_set_flex_flow(btn_container, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(btn_container, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);  // Start = left-to-right within container
@@ -115,7 +123,7 @@ void UIMachineSelect::show(lv_display_t *disp) {
     
     // Add Machine button (initially hidden, in edit mode)
     add_button = lv_btn_create(btn_container);
-    lv_obj_set_size(add_button, 120, 45);
+    lv_obj_set_size(add_button, ui_x(120), ui_y(45));
     lv_obj_set_style_bg_color(add_button, UITheme::BTN_PLAY, 0);
     lv_obj_add_event_cb(add_button, onAddMachine, LV_EVENT_CLICKED, nullptr);
     lv_obj_add_flag(add_button, LV_OBJ_FLAG_HIDDEN);  // Hidden by default
@@ -123,24 +131,24 @@ void UIMachineSelect::show(lv_display_t *disp) {
     
     lv_obj_t *add_label = lv_label_create(add_button);
     lv_label_set_text(add_label, LV_SYMBOL_PLUS " Add");
-    lv_obj_set_style_text_font(add_label, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(add_label, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_center(add_label);
     
     // Edit Mode toggle button
     edit_mode_button = lv_btn_create(btn_container);
-    lv_obj_set_size(edit_mode_button, 120, 45);
+    lv_obj_set_size(edit_mode_button, ui_x(120), ui_y(45));
     lv_obj_set_style_bg_color(edit_mode_button, UITheme::ACCENT_SECONDARY, 0);
     lv_obj_add_event_cb(edit_mode_button, onEditModeToggle, LV_EVENT_CLICKED, nullptr);
     
     lv_obj_t *edit_mode_label = lv_label_create(edit_mode_button);
     lv_label_set_text(edit_mode_label, LV_SYMBOL_EDIT " Edit");
-    lv_obj_set_style_text_font(edit_mode_label, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(edit_mode_label, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_center(edit_mode_label);
     
     // Power Off button - only show if power management is enabled
     if (PowerManager::isEnabled()) {
         lv_obj_t *power_off_btn = lv_btn_create(btn_container);
-        lv_obj_set_size(power_off_btn, 120, 45);
+        lv_obj_set_size(power_off_btn, ui_x(120), ui_y(45));
         lv_obj_set_style_bg_color(power_off_btn, lv_color_hex(0xB43000), 0);  // Orange
         lv_obj_add_event_cb(power_off_btn, [](lv_event_t *e) {
             UICommon::showPowerOffConfirmDialog();
@@ -148,13 +156,13 @@ void UIMachineSelect::show(lv_display_t *disp) {
         
         lv_obj_t *power_off_label = lv_label_create(power_off_btn);
         lv_label_set_text(power_off_label, LV_SYMBOL_POWER);  // Just icon to fit
-        lv_obj_set_style_text_font(power_off_label, &lv_font_montserrat_20, 0);
+        lv_obj_set_style_text_font(power_off_label, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
         lv_obj_center(power_off_label);
     }
     
     // Machine list container (760px width x 395px height with 20px padding = 720x355 usable)
     list_container = lv_obj_create(screen);
-    lv_obj_set_size(list_container, 760, 395);  // Taller since no subtitle
+    lv_obj_set_size(list_container, ui_x(760), ui_y(395));  // Taller since no subtitle
     lv_obj_set_style_bg_color(list_container, UITheme::BG_MEDIUM, 0);
     lv_obj_set_style_border_width(list_container, 1, 0);
     lv_obj_set_style_border_color(list_container, UITheme::BORDER_MEDIUM, 0);
@@ -224,12 +232,12 @@ void UIMachineSelect::refreshMachineList() {
         int displayed_index = 0;
         for (int i = 0; i < MAX_MACHINES; i++) {
             if (machines[i].is_configured) {
-                int y_pos = (displayed_index * 65); // 60px button + 5px gap (matches macro list)
+                int y_pos = ui_y(displayed_index * 65); // 60px button + 5px gap (matches macro list)
                 
                 // Machine button - 30px shorter to accommodate control buttons
                 machine_buttons[i] = lv_btn_create(list_container);
-                lv_obj_set_size(machine_buttons[i], 458, 60);  // Reduced from 488 to 458 (-30px)
-                lv_obj_set_pos(machine_buttons[i], 0, y_pos);
+                lv_obj_set_size(machine_buttons[i], ui_x(458), ui_y(60));  // Reduced from 488 to 458 (-30px)
+                lv_obj_set_pos(machine_buttons[i], ui_x(0), y_pos);
                 lv_obj_set_style_bg_color(machine_buttons[i], UITheme::ACCENT_PRIMARY, 0);
                 lv_obj_set_style_bg_color(machine_buttons[i], UITheme::ACCENT_SECONDARY, LV_STATE_PRESSED);
                 // Don't add click event in edit mode - user should use Edit button instead
@@ -239,13 +247,13 @@ void UIMachineSelect::refreshMachineList() {
                 const char *symbol = connectionIsWireless(machines[i].connection_type) ? LV_SYMBOL_WIFI : LV_SYMBOL_USB;
                 String text = String(symbol) + " " + String(machines[i].name);
                 lv_label_set_text(label, text.c_str());
-                lv_obj_set_style_text_font(label, &lv_font_montserrat_22, 0);
+                lv_obj_set_style_text_font(label, ui_font(&lv_font_montserrat_22, &lv_font_montserrat_26), 0);
                 lv_obj_align(label, LV_ALIGN_LEFT_MID, 10, 0);
                 
                 // Move Up button (5px gap from machine button)
                 move_up_buttons[i] = lv_btn_create(list_container);
-                lv_obj_set_size(move_up_buttons[i], 60, 60);  // Match macro list: 60×60
-                lv_obj_set_pos(move_up_buttons[i], 463, y_pos);  // 458 + 5px gap
+                lv_obj_set_size(move_up_buttons[i], ui_x(60), ui_y(60));  // Match macro list: 60×60
+                lv_obj_set_pos(move_up_buttons[i], ui_x(463), y_pos);  // 458 + 5px gap
                 lv_obj_set_style_bg_color(move_up_buttons[i], UITheme::BG_BUTTON, 0);
                 lv_obj_add_event_cb(move_up_buttons[i], onMoveUpMachine, LV_EVENT_CLICKED, (void*)(intptr_t)i);
                 
@@ -256,13 +264,13 @@ void UIMachineSelect::refreshMachineList() {
                 
                 lv_obj_t *up_label = lv_label_create(move_up_buttons[i]);
                 lv_label_set_text(up_label, LV_SYMBOL_UP);
-                lv_obj_set_style_text_font(up_label, &lv_font_montserrat_22, 0);
+                lv_obj_set_style_text_font(up_label, ui_font(&lv_font_montserrat_22, &lv_font_montserrat_26), 0);
                 lv_obj_center(up_label);
                 
                 // Move Down button (5px gap from up button)
                 move_down_buttons[i] = lv_btn_create(list_container);
-                lv_obj_set_size(move_down_buttons[i], 60, 60);  // Match macro list: 60×60
-                lv_obj_set_pos(move_down_buttons[i], 528, y_pos);  // 463 + 60 + 5px gap
+                lv_obj_set_size(move_down_buttons[i], ui_x(60), ui_y(60));  // Match macro list: 60×60
+                lv_obj_set_pos(move_down_buttons[i], ui_x(528), y_pos);  // 463 + 60 + 5px gap
                 lv_obj_set_style_bg_color(move_down_buttons[i], UITheme::BG_BUTTON, 0);
                 lv_obj_add_event_cb(move_down_buttons[i], onMoveDownMachine, LV_EVENT_CLICKED, (void*)(intptr_t)i);
                 
@@ -273,31 +281,31 @@ void UIMachineSelect::refreshMachineList() {
                 
                 lv_obj_t *down_label = lv_label_create(move_down_buttons[i]);
                 lv_label_set_text(down_label, LV_SYMBOL_DOWN);
-                lv_obj_set_style_text_font(down_label, &lv_font_montserrat_22, 0);
+                lv_obj_set_style_text_font(down_label, ui_font(&lv_font_montserrat_22, &lv_font_montserrat_26), 0);
                 lv_obj_center(down_label);
                 
                 // Edit button (5px gap from down button)
                 edit_buttons[i] = lv_btn_create(list_container);
-                lv_obj_set_size(edit_buttons[i], 60, 60);  // Match macro list: 60×60
-                lv_obj_set_pos(edit_buttons[i], 593, y_pos);  // 528 + 60 + 5px gap
+                lv_obj_set_size(edit_buttons[i], ui_x(60), ui_y(60));  // Match macro list: 60×60
+                lv_obj_set_pos(edit_buttons[i], ui_x(593), y_pos);  // 528 + 60 + 5px gap
                 lv_obj_set_style_bg_color(edit_buttons[i], UITheme::ACCENT_SECONDARY, 0);
                 lv_obj_add_event_cb(edit_buttons[i], onEditMachine, LV_EVENT_CLICKED, (void*)(intptr_t)i);
                 
                 lv_obj_t *edit_label = lv_label_create(edit_buttons[i]);
                 lv_label_set_text(edit_label, LV_SYMBOL_EDIT);
-                lv_obj_set_style_text_font(edit_label, &lv_font_montserrat_22, 0);
+                lv_obj_set_style_text_font(edit_label, ui_font(&lv_font_montserrat_22, &lv_font_montserrat_26), 0);
                 lv_obj_center(edit_label);
                 
                 // Delete button (5px gap from edit button)
                 delete_buttons[i] = lv_btn_create(list_container);
-                lv_obj_set_size(delete_buttons[i], 60, 60);  // Match macro list: 60×60
-                lv_obj_set_pos(delete_buttons[i], 658, y_pos);  // 593 + 60 + 5px gap
+                lv_obj_set_size(delete_buttons[i], ui_x(60), ui_y(60));  // Match macro list: 60×60
+                lv_obj_set_pos(delete_buttons[i], ui_x(658), y_pos);  // 593 + 60 + 5px gap
                 lv_obj_set_style_bg_color(delete_buttons[i], UITheme::STATE_ALARM, 0);
                 lv_obj_add_event_cb(delete_buttons[i], onDeleteMachine, LV_EVENT_CLICKED, (void*)(intptr_t)i);
                 
                 lv_obj_t *del_label = lv_label_create(delete_buttons[i]);
                 lv_label_set_text(del_label, LV_SYMBOL_TRASH);
-                lv_obj_set_style_text_font(del_label, &lv_font_montserrat_20, 0);
+                lv_obj_set_style_text_font(del_label, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
                 lv_obj_center(del_label);
                 
                 displayed_index++;
@@ -320,7 +328,7 @@ void UIMachineSelect::refreshMachineList() {
                 // Machine button - sized for 2 rows of 2 buttons (4 machines total)
                 // Container: 720px usable (760 - 40 padding), with 20px gap = 340px per button (conservative)
                 machine_buttons[i] = lv_btn_create(list_container);
-                lv_obj_set_size(machine_buttons[i], 349, 167);  // Width: 349px (+1), Height: 167px
+                lv_obj_set_size(machine_buttons[i], ui_x(349), ui_y(167));  // Width: 349px (+1), Height: 167px
                 lv_obj_set_style_bg_color(machine_buttons[i], UITheme::ACCENT_PRIMARY, 0);
                 lv_obj_set_style_bg_color(machine_buttons[i], UITheme::ACCENT_SECONDARY, LV_STATE_PRESSED);
                 lv_obj_add_event_cb(machine_buttons[i], onMachineSelected, LV_EVENT_CLICKED, (void*)(intptr_t)i);
@@ -332,7 +340,7 @@ void UIMachineSelect::refreshMachineList() {
                 lv_obj_set_style_text_font(name_label, &lv_font_montserrat_32, 0);  // Large font
                 lv_obj_set_style_text_color(name_label, UITheme::TEXT_LIGHT, 0);
                 lv_label_set_long_mode(name_label, LV_LABEL_LONG_WRAP);  // Enable text wrapping
-                lv_obj_set_width(name_label, 309);  // Set width for wrapping (349 - 40px padding)
+                lv_obj_set_width(name_label, ui_x(309));  // Set width for wrapping (349 - 40px padding)
                 lv_obj_align(name_label, LV_ALIGN_TOP_MID, 0, 0);  // Centered horizontally
                 
                 // Line 2: Connection type symbol + SSID/Wired (bottom area)
@@ -506,7 +514,7 @@ void UIMachineSelect::onMachineSelected(lv_event_t *e) {
         
         // Show warning dialog (consistent with System Options popup style)
         lv_obj_t *dialog = lv_obj_create(backdrop);
-        lv_obj_set_size(dialog, 600, 300);
+        lv_obj_set_size(dialog, ui_x(600), ui_y(300));
         lv_obj_center(dialog);
         lv_obj_set_style_bg_color(dialog, UITheme::BG_MEDIUM, 0);
         lv_obj_set_style_border_width(dialog, 3, 0);
@@ -517,7 +525,7 @@ void UIMachineSelect::onMachineSelected(lv_event_t *e) {
         // Title (positioned near top)
         lv_obj_t *title = lv_label_create(dialog);
         lv_label_set_text(title, LV_SYMBOL_WARNING " WiFi Password Required");
-        lv_obj_set_style_text_font(title, &lv_font_montserrat_22, 0);
+        lv_obj_set_style_text_font(title, ui_font(&lv_font_montserrat_22, &lv_font_montserrat_26), 0);
         lv_obj_set_style_text_color(title, UITheme::STATE_ALARM, 0);
         lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 0);
         
@@ -532,16 +540,16 @@ void UIMachineSelect::onMachineSelected(lv_event_t *e) {
             "WiFi password before attempting to connect.",
             machines[index].name);
         lv_label_set_text(message, msg);
-        lv_obj_set_style_text_font(message, &lv_font_montserrat_16, 0);
+        lv_obj_set_style_text_font(message, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
         lv_obj_set_style_text_color(message, UITheme::TEXT_LIGHT, 0);
         lv_obj_set_style_text_align(message, LV_TEXT_ALIGN_CENTER, 0);
         lv_label_set_long_mode(message, LV_LABEL_LONG_WRAP);
-        lv_obj_set_width(message, 560);
+        lv_obj_set_width(message, ui_x(560));
         lv_obj_align(message, LV_ALIGN_TOP_MID, 0, 50);
         
         // Button container (positioned at bottom)
         lv_obj_t *btn_container = lv_obj_create(dialog);
-        lv_obj_set_size(btn_container, 560, 60);
+        lv_obj_set_size(btn_container, ui_x(560), ui_y(60));
         lv_obj_set_style_bg_opa(btn_container, LV_OPA_TRANSP, 0);
         lv_obj_set_style_border_width(btn_container, 0, 0);
         lv_obj_set_style_pad_all(btn_container, 0, 0);
@@ -550,12 +558,12 @@ void UIMachineSelect::onMachineSelected(lv_event_t *e) {
         
         // OK button (centered in button container)
         lv_obj_t *btn_ok = lv_button_create(btn_container);
-        lv_obj_set_size(btn_ok, 160, 50);
+        lv_obj_set_size(btn_ok, ui_x(160), ui_y(50));
         lv_obj_center(btn_ok);
         lv_obj_set_style_bg_color(btn_ok, UITheme::BTN_PLAY, 0);
         lv_obj_t *lbl_ok = lv_label_create(btn_ok);
         lv_label_set_text(lbl_ok, "OK");
-        lv_obj_set_style_text_font(lbl_ok, &lv_font_montserrat_18, 0);
+        lv_obj_set_style_text_font(lbl_ok, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
         lv_obj_center(lbl_ok);
         lv_obj_add_event_cb(btn_ok, [](lv_event_t *e) {
             if (lv_event_get_code(e) == LV_EVENT_CLICKED) {
@@ -869,7 +877,7 @@ void UIMachineSelect::showConfigDialog(int index) {
     
     // Scrollable dialog content container (780x460 to fit on screen with margin)
     dialog_content = lv_obj_create(config_dialog);
-    lv_obj_set_size(dialog_content, 780, 460);
+    lv_obj_set_size(dialog_content, ui_x(780), ui_y(460));
     lv_obj_center(dialog_content);
     lv_obj_set_style_bg_color(dialog_content, UITheme::BG_MEDIUM, 0);
     lv_obj_set_style_border_color(dialog_content, UITheme::BORDER_MEDIUM, 0);
@@ -881,15 +889,15 @@ void UIMachineSelect::showConfigDialog(int index) {
     // Title (uppercase, gray like settings section titles)
     lv_obj_t *dlg_title = lv_label_create(dialog_content);
     lv_label_set_text(dlg_title, is_new ? "ADD MACHINE" : "EDIT MACHINE");
-    lv_obj_set_style_text_font(dlg_title, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(dlg_title, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(dlg_title, UITheme::TEXT_DISABLED, 0);  // Gray color
-    lv_obj_set_pos(dlg_title, 0, 0);
-    lv_obj_set_width(dlg_title, 740);  // 780 - 40px padding
+    lv_obj_set_pos(dlg_title, ui_x(0), ui_y(0));
+    lv_obj_set_width(dlg_title, ui_x(740));  // 780 - 40px padding
     
     // Main 2-column container for fields
     lv_obj_t *fields_container = lv_obj_create(dialog_content);
-    lv_obj_set_size(fields_container, 740, LV_SIZE_CONTENT);  // 780 - 40px padding
-    lv_obj_set_pos(fields_container, 0, 35);  // Below title
+    lv_obj_set_size(fields_container, ui_x(740), LV_SIZE_CONTENT);  // 780 - 40px padding
+    lv_obj_set_pos(fields_container, ui_x(0), ui_y(35));  // Below title
     lv_obj_set_flex_flow(fields_container, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(fields_container, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
     lv_obj_set_style_pad_all(fields_container, 0, 0);
@@ -909,42 +917,42 @@ void UIMachineSelect::showConfigDialog(int index) {
     // Name field
     lv_obj_t *lbl_name = lv_label_create(left_col);
     lv_label_set_text(lbl_name, "Name:");
-    lv_obj_set_style_text_font(lbl_name, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_name, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     
     ta_name = lv_textarea_create(left_col);
     lv_obj_set_width(ta_name, LV_PCT(100));
-    lv_obj_set_height(ta_name, 40);
+    lv_obj_set_height(ta_name, ui_y(40));
     lv_textarea_set_one_line(ta_name, true);
     lv_textarea_set_max_length(ta_name, 31);
-    lv_obj_set_style_text_font(ta_name, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(ta_name, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     if (!is_new) lv_textarea_set_text(ta_name, machines[index].name);
     lv_obj_add_event_cb(ta_name, onTextareaFocused, LV_EVENT_FOCUSED, nullptr);
     
     // WiFi SSID field
     lbl_ssid = lv_label_create(left_col);
     lv_label_set_text(lbl_ssid, "WiFi SSID:");
-    lv_obj_set_style_text_font(lbl_ssid, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_ssid, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     
     ta_ssid = lv_textarea_create(left_col);
     lv_obj_set_width(ta_ssid, LV_PCT(100));
-    lv_obj_set_height(ta_ssid, 40);
+    lv_obj_set_height(ta_ssid, ui_y(40));
     lv_textarea_set_one_line(ta_ssid, true);
     lv_textarea_set_max_length(ta_ssid, 32);
-    lv_obj_set_style_text_font(ta_ssid, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(ta_ssid, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     if (!is_new) lv_textarea_set_text(ta_ssid, machines[index].ssid);
     lv_obj_add_event_cb(ta_ssid, onTextareaFocused, LV_EVENT_FOCUSED, nullptr);
     
     // FluidNC URL field
     lbl_url = lv_label_create(left_col);
     lv_label_set_text(lbl_url, "FluidNC URL:");
-    lv_obj_set_style_text_font(lbl_url, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_url, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     
     ta_url = lv_textarea_create(left_col);
     lv_obj_set_width(ta_url, LV_PCT(100));
-    lv_obj_set_height(ta_url, 40);
+    lv_obj_set_height(ta_url, ui_y(40));
     lv_textarea_set_one_line(ta_url, true);
     lv_textarea_set_max_length(ta_url, 127);
-    lv_obj_set_style_text_font(ta_url, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(ta_url, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     if (!is_new) {
         lv_textarea_set_text(ta_url, machines[index].fluidnc_url);
     } else {
@@ -966,25 +974,25 @@ void UIMachineSelect::showConfigDialog(int index) {
 
     lv_obj_t *lbl_espnow_title = lv_label_create(espnow_panel);
     lv_label_set_text(lbl_espnow_title, "ESP-NOW PAIRING");
-    lv_obj_set_style_text_font(lbl_espnow_title, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_espnow_title, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(lbl_espnow_title, UITheme::TEXT_DISABLED, 0);
 
     lbl_espnow_status = lv_label_create(espnow_panel);
     lv_obj_set_width(lbl_espnow_status, LV_PCT(100));
     lv_label_set_long_mode(lbl_espnow_status, LV_LABEL_LONG_WRAP);
-    lv_obj_set_style_text_font(lbl_espnow_status, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_espnow_status, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
 
     lbl_espnow_hint = lv_label_create(espnow_panel);
     lv_obj_set_width(lbl_espnow_hint, LV_PCT(100));
     lv_label_set_long_mode(lbl_espnow_hint, LV_LABEL_LONG_WRAP);
-    lv_obj_set_style_text_font(lbl_espnow_hint, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(lbl_espnow_hint, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(lbl_espnow_hint, UITheme::TEXT_MEDIUM, 0);
 
     btn_espnow_pair = lv_btn_create(espnow_panel);
-    lv_obj_set_size(btn_espnow_pair, 220, 48);
+    lv_obj_set_size(btn_espnow_pair, ui_x(220), ui_y(48));
     lv_obj_add_event_cb(btn_espnow_pair, onEspNowPair, LV_EVENT_CLICKED, nullptr);
     lbl_espnow_pair = lv_label_create(btn_espnow_pair);
-    lv_obj_set_style_text_font(lbl_espnow_pair, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_espnow_pair, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(lbl_espnow_pair);
 
     espnow_timer = lv_timer_create(onEspNowTimer, 200, nullptr);
@@ -1002,12 +1010,12 @@ void UIMachineSelect::showConfigDialog(int index) {
     // Connection Type
     lv_obj_t *lbl_type = lv_label_create(right_col);
     lv_label_set_text(lbl_type, "Connection:");
-    lv_obj_set_style_text_font(lbl_type, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_type, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     
     dd_connection_type = lv_dropdown_create(right_col);
     lv_obj_set_width(dd_connection_type, LV_PCT(100));
-    lv_obj_set_height(dd_connection_type, 48);
-    lv_obj_set_style_text_font(dd_connection_type, &lv_font_montserrat_18, 0);
+    lv_obj_set_height(dd_connection_type, ui_y(48));
+    lv_obj_set_style_text_font(dd_connection_type, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_pad_top(dd_connection_type, 12, LV_PART_MAIN);
     lv_dropdown_set_options(dd_connection_type, CONNECTION_OPTION_TEXT);
     if (!is_new) {
@@ -1034,14 +1042,14 @@ void UIMachineSelect::showConfigDialog(int index) {
 
     lv_obj_t *lbl_baud = lv_label_create(baud_rate_container);
     lv_label_set_text(lbl_baud, "Baud Rate:");
-    lv_obj_set_style_text_font(lbl_baud, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_baud, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
 
     ta_baud_rate = lv_textarea_create(baud_rate_container);
     lv_obj_set_width(ta_baud_rate, LV_PCT(100));
-    lv_obj_set_height(ta_baud_rate, 40);
+    lv_obj_set_height(ta_baud_rate, ui_y(40));
     lv_textarea_set_one_line(ta_baud_rate, true);
     lv_textarea_set_max_length(ta_baud_rate, 10);
-    lv_obj_set_style_text_font(ta_baud_rate, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(ta_baud_rate, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     baud_touched = false;
     setBaudText(ta_baud_rate, (!is_new && machines[index].uart_baud_rate > 0)
                                   ? machines[index].uart_baud_rate
@@ -1054,30 +1062,30 @@ void UIMachineSelect::showConfigDialog(int index) {
     // Password field
     lbl_password = lv_label_create(right_col);
     lv_label_set_text(lbl_password, "Password:");
-    lv_obj_set_style_text_font(lbl_password, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_password, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     
     ta_password = lv_textarea_create(right_col);
     lv_obj_set_width(ta_password, LV_PCT(100));
-    lv_obj_set_height(ta_password, 40);
+    lv_obj_set_height(ta_password, ui_y(40));
     lv_textarea_set_one_line(ta_password, true);
     lv_textarea_set_max_length(ta_password, 63);
     lv_textarea_set_password_mode(ta_password, true);
-    lv_obj_set_style_text_font(ta_password, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(ta_password, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     if (!is_new) lv_textarea_set_text(ta_password, machines[index].password);
     lv_obj_add_event_cb(ta_password, onTextareaFocused, LV_EVENT_FOCUSED, nullptr);
     
     // Port field
     lbl_port = lv_label_create(right_col);
     lv_label_set_text(lbl_port, "Port:");
-    lv_obj_set_style_text_font(lbl_port, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_port, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     
     ta_port = lv_textarea_create(right_col);
     lv_obj_set_width(ta_port, LV_PCT(100));
-    lv_obj_set_height(ta_port, 40);
+    lv_obj_set_height(ta_port, ui_y(40));
     lv_textarea_set_one_line(ta_port, true);
     lv_textarea_set_max_length(ta_port, 5);
     lv_textarea_set_accepted_chars(ta_port, "0123456789");
-    lv_obj_set_style_text_font(ta_port, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(ta_port, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     if (!is_new) {
         char port_str[6];
         snprintf(port_str, sizeof(port_str), "%d", machines[index].websocket_port);
@@ -1090,8 +1098,8 @@ void UIMachineSelect::showConfigDialog(int index) {
     // "Load this machine at startup" row, above the buttons: turns off the
     // machine select screen and makes this the machine loaded at startup
     lv_obj_t *autoload_row = lv_obj_create(dialog_content);
-    lv_obj_set_size(autoload_row, 740, 40);
-    lv_obj_set_pos(autoload_row, 0, 315);
+    lv_obj_set_size(autoload_row, ui_x(740), ui_y(40));
+    lv_obj_set_pos(autoload_row, ui_x(0), ui_y(315));
     lv_obj_set_flex_flow(autoload_row, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(autoload_row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_all(autoload_row, 0, 0);
@@ -1115,12 +1123,12 @@ void UIMachineSelect::showConfigDialog(int index) {
 
     lv_obj_t *lbl_autoload = lv_label_create(autoload_row);
     lv_label_set_text(lbl_autoload, "Load this machine at startup (skips the machine list)");
-    lv_obj_set_style_text_font(lbl_autoload, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_autoload, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
 
     // Button container at bottom with absolute positioning
     lv_obj_t *btn_container = lv_obj_create(dialog_content);
-    lv_obj_set_size(btn_container, 740, 50);  // 780 - 40px padding
-    lv_obj_set_pos(btn_container, 0, 370);  // 460 - 20 padding - 50 height - 20 gap = 370
+    lv_obj_set_size(btn_container, ui_x(740), ui_y(50));  // 780 - 40px padding
+    lv_obj_set_pos(btn_container, ui_x(0), ui_y(370));  // 460 - 20 padding - 50 height - 20 gap = 370
     lv_obj_set_flex_flow(btn_container, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(btn_container, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
     lv_obj_set_style_pad_all(btn_container, 0, 0);
@@ -1128,23 +1136,23 @@ void UIMachineSelect::showConfigDialog(int index) {
     lv_obj_set_style_bg_opa(btn_container, LV_OPA_TRANSP, 0);
     
     lv_obj_t *btn_save = lv_btn_create(btn_container);
-    lv_obj_set_size(btn_save, LV_PCT(48), 50);
+    lv_obj_set_size(btn_save, LV_PCT(48), ui_y(50));
     lv_obj_set_style_bg_color(btn_save, UITheme::BTN_PLAY, 0);
     lv_obj_add_event_cb(btn_save, onConfigSave, LV_EVENT_CLICKED, nullptr);
     
     lv_obj_t *lbl_save = lv_label_create(btn_save);
     lv_label_set_text(lbl_save, LV_SYMBOL_OK " Save");
-    lv_obj_set_style_text_font(lbl_save, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_save, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(lbl_save);
     
     lv_obj_t *btn_cancel = lv_btn_create(btn_container);
-    lv_obj_set_size(btn_cancel, LV_PCT(48), 50);
+    lv_obj_set_size(btn_cancel, LV_PCT(48), ui_y(50));
     lv_obj_set_style_bg_color(btn_cancel, UITheme::BG_BUTTON, 0);
     lv_obj_add_event_cb(btn_cancel, onConfigCancel, LV_EVENT_CLICKED, nullptr);
     
     lv_obj_t *lbl_cancel = lv_label_create(btn_cancel);
     lv_label_set_text(lbl_cancel, LV_SYMBOL_CLOSE " Cancel");
-    lv_obj_set_style_text_font(lbl_cancel, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_cancel, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(lbl_cancel);
     
     // Initialize connection fields state
@@ -1184,7 +1192,7 @@ void UIMachineSelect::showDeleteConfirmDialog(int index) {
     
     // Dialog content box
     lv_obj_t *content = lv_obj_create(delete_dialog);
-    lv_obj_set_size(content, 500, 200);
+    lv_obj_set_size(content, ui_x(500), ui_y(200));
     lv_obj_center(content);
     lv_obj_set_style_bg_color(content, UITheme::BG_MEDIUM, 0);
     lv_obj_set_style_border_color(content, UITheme::STATE_ALARM, 0);
@@ -1198,19 +1206,19 @@ void UIMachineSelect::showDeleteConfirmDialog(int index) {
     // Warning icon and title
     lv_obj_t *title = lv_label_create(content);
     lv_label_set_text_fmt(title, "%s Delete Machine?", LV_SYMBOL_WARNING);
-    lv_obj_set_style_text_font(title, &lv_font_montserrat_22, 0);
+    lv_obj_set_style_text_font(title, ui_font(&lv_font_montserrat_22, &lv_font_montserrat_26), 0);
     lv_obj_set_style_text_color(title, UITheme::STATE_ALARM, 0);
     
     // Machine name
     lv_obj_t *name_label = lv_label_create(content);
     lv_label_set_text_fmt(name_label, "\"%s\"", machines[index].name);
-    lv_obj_set_style_text_font(name_label, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(name_label, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
     lv_obj_set_style_text_color(name_label, UITheme::TEXT_LIGHT, 0);
     
     // Message
     lv_obj_t *msg_label = lv_label_create(content);
     lv_label_set_text(msg_label, "This action cannot be undone.");
-    lv_obj_set_style_text_font(msg_label, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(msg_label, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(msg_label, UITheme::UI_WARNING, 0);
     
     // Button container
@@ -1225,24 +1233,24 @@ void UIMachineSelect::showDeleteConfirmDialog(int index) {
     
     // Cancel button
     lv_obj_t *cancel_btn = lv_btn_create(btn_container);
-    lv_obj_set_size(cancel_btn, 180, 50);
+    lv_obj_set_size(cancel_btn, ui_x(180), ui_y(50));
     lv_obj_set_style_bg_color(cancel_btn, UITheme::BG_BUTTON, 0);
     lv_obj_add_event_cb(cancel_btn, onDeleteCancel, LV_EVENT_CLICKED, nullptr);
     
     lv_obj_t *cancel_label = lv_label_create(cancel_btn);
     lv_label_set_text(cancel_label, "Cancel");
-    lv_obj_set_style_text_font(cancel_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(cancel_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(cancel_label);
     
     // Delete button
     lv_obj_t *delete_btn = lv_btn_create(btn_container);
-    lv_obj_set_size(delete_btn, 180, 50);
+    lv_obj_set_size(delete_btn, ui_x(180), ui_y(50));
     lv_obj_set_style_bg_color(delete_btn, UITheme::STATE_ALARM, 0);
     lv_obj_add_event_cb(delete_btn, onDeleteConfirm, LV_EVENT_CLICKED, nullptr);
     
     lv_obj_t *delete_label = lv_label_create(delete_btn);
     lv_label_set_text(delete_label, LV_SYMBOL_TRASH " Delete");
-    lv_obj_set_style_text_font(delete_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(delete_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(delete_label);
 }
 
@@ -1263,9 +1271,9 @@ void UIMachineSelect::showKeyboard(lv_obj_t *ta) {
     if (!keyboard) {
         // Create keyboard at screen level (not inside dialog) so it stays fixed at bottom
         keyboard = lv_keyboard_create(lv_scr_act());
-        lv_obj_set_size(keyboard, SCREEN_WIDTH, 220);
+        lv_obj_set_size(keyboard, SCREEN_WIDTH, ui_y(220));
         lv_obj_align(keyboard, LV_ALIGN_BOTTOM_MID, 0, 0);
-        lv_obj_set_style_text_font(keyboard, &lv_font_montserrat_20, 0);  // Larger font for better visibility
+        lv_obj_set_style_text_font(keyboard, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);  // Larger font for better visibility
         
         // Add event handler for keyboard ready/cancel events
         lv_obj_add_event_cb(keyboard, [](lv_event_t *e) {

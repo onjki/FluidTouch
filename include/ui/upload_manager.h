@@ -22,6 +22,7 @@ public:
     static constexpr const char* CANCELLED = "Upload cancelled";
 
     static bool init();
+    static bool isMounted();
     // Start an HTTP upload to FluidNC's SD card (toFlash false, /upload) or
     // flash (toFlash true, /files) in a background task. destDir is the folder
     // on that volume, e.g. "/fluidtouch/uploads/". Only the default upload
@@ -38,6 +39,7 @@ public:
 
 private:
     static HttpUploadState _state;
+    static bool _mounted;
     static void uploadTask(void* params);
     static bool uploadFile(const char* localPath, const char* filename,
                            bool toFlash, const char* destDir);

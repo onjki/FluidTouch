@@ -1,3 +1,4 @@
+#include "ui/ui_scale.h"
 #include "ui/tabs/ui_tab_terminal.h"
 #include "ui/ui_theme.h"
 #include "network/fluidnc_client.h"
@@ -31,14 +32,13 @@ void UITabTerminal::create(lv_obj_t *tab) {
     // Calculate available height for content
     // Tab content height = SCREEN_HEIGHT (480) - STATUS_BAR_HEIGHT (60) - TAB_BUTTON_HEIGHT (50) = 370px
     const int content_height = SCREEN_HEIGHT - STATUS_BAR_HEIGHT - TAB_BUTTON_HEIGHT;
-    const int input_height = 45;
-    const int btn_small_w = 45;   // Clear / Up / Down buttons
-    const int btn_send_w = 80;    // Send button
+    const int input_height = ui_y(45);
+    const int btn_small_w = ui_x(45);   // Clear / Up / Down buttons
+    const int btn_send_w = ui_x(80);    // Send button
     const int gap = 5;
-    // Effective content width: 800 - 2*15 padding = 770px
-    // Right 120px reserved for auto-scroll; buttons: 3*45 + 80 + 4*5 = 235px; input: 415px
-    const int input_width = 770 - 120 - (3 * btn_small_w) - btn_send_w - (4 * gap);
-    const int terminal_height = content_height - input_height - (gap * 3);
+    // Keep the tab padding fixed and reserve space for auto-scroll.
+    const int input_width = SCREEN_WIDTH - 30 - ui_x(120) - (3 * btn_small_w) - btn_send_w - (4 * gap);
+    const int terminal_height = content_height - 30 - ui_y(60);
 
     // Input text area
     input_field = lv_textarea_create(tab);
@@ -46,7 +46,7 @@ void UITabTerminal::create(lv_obj_t *tab) {
     lv_obj_set_pos(input_field, 0, 0);
     lv_textarea_set_one_line(input_field, true);
     lv_textarea_set_placeholder_text(input_field, "Enter command...");
-    lv_obj_set_style_text_font(input_field, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(input_field, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_bg_color(input_field, UITheme::BG_BUTTON, LV_PART_MAIN);
     lv_obj_set_style_text_color(input_field, lv_color_white(), LV_PART_MAIN);
     lv_obj_add_event_cb(input_field, input_field_event_cb, LV_EVENT_CLICKED, nullptr);
@@ -95,25 +95,25 @@ void UITabTerminal::create(lv_obj_t *tab) {
 
     lv_obj_t *send_label = lv_label_create(send_btn);
     lv_label_set_text(send_label, "Send");
-    lv_obj_set_style_text_font(send_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(send_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(send_label);
 
     // Auto-scroll toggle (switch + label) on the right
     lv_obj_t *auto_scroll_label = lv_label_create(tab);
     lv_label_set_text(auto_scroll_label, "Auto Scroll");
-    lv_obj_set_style_text_font(auto_scroll_label, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_font(auto_scroll_label, ui_font(&lv_font_montserrat_14, &lv_font_montserrat_16), 0);
     lv_obj_align(auto_scroll_label, LV_ALIGN_TOP_RIGHT, -5, 0);
 
     auto_scroll_switch = lv_switch_create(tab);
-    lv_obj_set_size(auto_scroll_switch, 50, 25);
-    lv_obj_align(auto_scroll_switch, LV_ALIGN_TOP_RIGHT, -20, 18);
+    lv_obj_set_size(auto_scroll_switch, ui_x(50), ui_y(25));
+    lv_obj_align(auto_scroll_switch, LV_ALIGN_TOP_RIGHT, -ui_x(20), ui_y(18));
     lv_obj_add_state(auto_scroll_switch, LV_STATE_CHECKED);  // Start enabled
     lv_obj_add_event_cb(auto_scroll_switch, auto_scroll_event_cb, LV_EVENT_VALUE_CHANGED, nullptr);
 
     // Terminal output container
     terminal_cont = lv_obj_create(tab);
-    lv_obj_set_size(terminal_cont, 770, 270);
-    lv_obj_set_pos(terminal_cont, 0, 60);
+    lv_obj_set_size(terminal_cont, lv_pct(100), terminal_height);
+    lv_obj_set_pos(terminal_cont, 0, ui_y(60));
     lv_obj_set_style_bg_color(terminal_cont, UITheme::BG_BLACK, LV_PART_MAIN);
     lv_obj_set_style_border_color(terminal_cont, UITheme::BORDER_LIGHT, LV_PART_MAIN);
     lv_obj_set_style_border_width(terminal_cont, 2, LV_PART_MAIN);
@@ -126,7 +126,7 @@ void UITabTerminal::create(lv_obj_t *tab) {
     lv_obj_set_style_text_font(terminal_text, &jetbrains_mono_16, 0);
     lv_obj_set_style_text_color(terminal_text, UITheme::UI_SUCCESS, 0);
     lv_label_set_long_mode(terminal_text, LV_LABEL_LONG_WRAP);
-    lv_obj_set_width(terminal_text, 760);
+    lv_obj_set_width(terminal_text, lv_pct(100));
 
     // Initialize buffer (empty)
     terminal_buffer = "";
@@ -146,9 +146,9 @@ void UITabTerminal::input_field_event_cb(lv_event_t *e) {
         if (keyboard == nullptr) {
             keyboard = lv_keyboard_create(lv_screen_active());
             lv_keyboard_set_textarea(keyboard, input_field);
-            lv_obj_set_size(keyboard, SCREEN_WIDTH, 240);
+            lv_obj_set_size(keyboard, SCREEN_WIDTH, ui_y(240));
             lv_obj_align(keyboard, LV_ALIGN_BOTTOM_MID, 0, 0);
-            lv_obj_set_style_text_font(keyboard, &lv_font_montserrat_20, 0);  // Larger font for better visibility
+            lv_obj_set_style_text_font(keyboard, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);  // Larger font for better visibility
             lv_obj_add_event_cb(keyboard, keyboard_event_cb, LV_EVENT_READY, nullptr);
             lv_obj_add_event_cb(keyboard, keyboard_event_cb, LV_EVENT_CANCEL, nullptr);
         } else {

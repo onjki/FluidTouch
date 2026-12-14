@@ -1,3 +1,4 @@
+#include "ui/ui_scale.h"
 #include "ui/tabs/settings/ui_tab_settings_power.h"
 #include "ui/ui_theme.h"
 #include "config.h"
@@ -27,20 +28,20 @@ void UITabSettingsPower::create(lv_obj_t *tab) {
     // === Power Management Section ===
     lv_obj_t *section_title = lv_label_create(tab);
     lv_label_set_text(section_title, "POWER MANAGEMENT");
-    lv_obj_set_style_text_font(section_title, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(section_title, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(section_title, UITheme::TEXT_DISABLED, 0);
-    lv_obj_set_pos(section_title, 20, 20);
+    lv_obj_set_pos(section_title, ui_x(20), ui_y(20));
     
     // Column 1: Left side (x=20)
     // Enable power management switch
     lv_obj_t *pm_label = lv_label_create(tab);
     lv_label_set_text(pm_label, "Enabled:");
-    lv_obj_set_style_text_font(pm_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(pm_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(pm_label, UITheme::TEXT_LIGHT, 0);
-    lv_obj_set_pos(pm_label, 20, 70);
+    lv_obj_set_pos(pm_label, ui_x(20), ui_y(70));
     
     power_mgmt_switch = lv_switch_create(tab);
-    lv_obj_set_pos(power_mgmt_switch, 140, 65);
+    lv_obj_set_pos(power_mgmt_switch, ui_x(140), ui_y(65));
     if (PowerManager::isEnabled()) {
         lv_obj_add_state(power_mgmt_switch, LV_STATE_CHECKED);
     }
@@ -49,16 +50,16 @@ void UITabSettingsPower::create(lv_obj_t *tab) {
     // Dim timeout dropdown
     lv_obj_t *dim_label = lv_label_create(tab);
     lv_label_set_text(dim_label, "Dim After:");
-    lv_obj_set_style_text_font(dim_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(dim_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(dim_label, UITheme::TEXT_LIGHT, 0);
-    lv_obj_set_pos(dim_label, 20, 120);
+    lv_obj_set_pos(dim_label, ui_x(20), ui_y(120));
     
     dim_timeout_dropdown = lv_dropdown_create(tab);
     lv_dropdown_set_options(dim_timeout_dropdown, "Disabled\n15 sec\n30 sec\n45 sec\n60 sec\n90 sec\n2 min\n5 min");
-    lv_obj_set_size(dim_timeout_dropdown, 130, 48);
+    lv_obj_set_size(dim_timeout_dropdown, ui_x(130), ui_y(48));
     lv_obj_set_style_pad_top(dim_timeout_dropdown, 12, LV_PART_MAIN);  // Adjust top padding to vertically center text
-    lv_obj_set_pos(dim_timeout_dropdown, 140, 107);
-    lv_obj_set_style_text_font(dim_timeout_dropdown, &lv_font_montserrat_18, 0);
+    lv_obj_set_pos(dim_timeout_dropdown, ui_x(140), ui_y(107));
+    lv_obj_set_style_text_font(dim_timeout_dropdown, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     
     // Set current dim timeout selection
     uint32_t dim_sec = PowerManager::getDimTimeout();
@@ -76,16 +77,16 @@ void UITabSettingsPower::create(lv_obj_t *tab) {
     // Sleep timeout dropdown
     lv_obj_t *sleep_label = lv_label_create(tab);
     lv_label_set_text(sleep_label, "Sleep After:");
-    lv_obj_set_style_text_font(sleep_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(sleep_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(sleep_label, UITheme::TEXT_LIGHT, 0);
-    lv_obj_set_pos(sleep_label, 20, 172);
+    lv_obj_set_pos(sleep_label, ui_x(20), ui_y(172));
     
     sleep_timeout_dropdown = lv_dropdown_create(tab);
     lv_dropdown_set_options(sleep_timeout_dropdown, "Disabled\n1 min\n2 min\n5 min\n10 min\n15 min\n30 min\n60 min");
-    lv_obj_set_size(sleep_timeout_dropdown, 130, 48);
+    lv_obj_set_size(sleep_timeout_dropdown, ui_x(130), ui_y(48));
     lv_obj_set_style_pad_top(sleep_timeout_dropdown, 12, LV_PART_MAIN);  // Adjust top padding to vertically center text
-    lv_obj_set_pos(sleep_timeout_dropdown, 140, 158);
-    lv_obj_set_style_text_font(sleep_timeout_dropdown, &lv_font_montserrat_18, 0);
+    lv_obj_set_pos(sleep_timeout_dropdown, ui_x(140), ui_y(158));
+    lv_obj_set_style_text_font(sleep_timeout_dropdown, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     
     // Set current sleep timeout selection
     uint32_t sleep_sec = PowerManager::getSleepTimeout();
@@ -104,16 +105,16 @@ void UITabSettingsPower::create(lv_obj_t *tab) {
     // Normal brightness dropdown
     lv_obj_t *normal_brightness_label = lv_label_create(tab);
     lv_label_set_text(normal_brightness_label, "Brightness:");
-    lv_obj_set_style_text_font(normal_brightness_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(normal_brightness_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(normal_brightness_label, UITheme::TEXT_LIGHT, 0);
-    lv_obj_set_pos(normal_brightness_label, 300, 70);
+    lv_obj_set_pos(normal_brightness_label, ui_x(300), ui_y(70));
     
     normal_brightness_dropdown = lv_dropdown_create(tab);
     lv_dropdown_set_options(normal_brightness_dropdown, "25%\n50%\n75%\n100%");
-    lv_obj_set_size(normal_brightness_dropdown, 130, 48);
+    lv_obj_set_size(normal_brightness_dropdown, ui_x(130), ui_y(48));
     lv_obj_set_style_pad_top(normal_brightness_dropdown, 12, LV_PART_MAIN);  // Adjust top padding to vertically center text
-    lv_obj_set_pos(normal_brightness_dropdown, 420, 56);
-    lv_obj_set_style_text_font(normal_brightness_dropdown, &lv_font_montserrat_18, 0);
+    lv_obj_set_pos(normal_brightness_dropdown, ui_x(420), ui_y(56));
+    lv_obj_set_style_text_font(normal_brightness_dropdown, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     
     // Set current normal brightness selection (now uses percentages directly)
     uint8_t normal_bright = PowerManager::getNormalBrightness();  // 0-100
@@ -127,16 +128,16 @@ void UITabSettingsPower::create(lv_obj_t *tab) {
     // Dim brightness dropdown
     lv_obj_t *brightness_label = lv_label_create(tab);
     lv_label_set_text(brightness_label, "Dim Level:");
-    lv_obj_set_style_text_font(brightness_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(brightness_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(brightness_label, UITheme::TEXT_LIGHT, 0);
-    lv_obj_set_pos(brightness_label, 300, 120);
+    lv_obj_set_pos(brightness_label, ui_x(300), ui_y(120));
     
     dim_brightness_dropdown = lv_dropdown_create(tab);
     lv_dropdown_set_options(dim_brightness_dropdown, "5%\n10%\n25%\n50%");
-    lv_obj_set_size(dim_brightness_dropdown, 130, 48);
+    lv_obj_set_size(dim_brightness_dropdown, ui_x(130), ui_y(48));
     lv_obj_set_style_pad_top(dim_brightness_dropdown, 12, LV_PART_MAIN);  // Adjust top padding to vertically center text
-    lv_obj_set_pos(dim_brightness_dropdown, 420, 107);
-    lv_obj_set_style_text_font(dim_brightness_dropdown, &lv_font_montserrat_18, 0);
+    lv_obj_set_pos(dim_brightness_dropdown, ui_x(420), ui_y(107));
+    lv_obj_set_style_text_font(dim_brightness_dropdown, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     
     // Set current dim brightness selection (now uses percentages directly)
     uint8_t dim_bright = PowerManager::getDimBrightness();  // 0-100
@@ -150,17 +151,17 @@ void UITabSettingsPower::create(lv_obj_t *tab) {
     // Deep Sleep label
     lv_obj_t *deep_sleep_label = lv_label_create(tab);
     lv_label_set_text(deep_sleep_label, "Deep Sleep:");
-    lv_obj_set_style_text_font(deep_sleep_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(deep_sleep_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(deep_sleep_label, UITheme::TEXT_LIGHT, 0);
-    lv_obj_set_pos(deep_sleep_label, 300, 172);
+    lv_obj_set_pos(deep_sleep_label, ui_x(300), ui_y(172));
     
     // Deep Sleep timeout dropdown
     deep_sleep_timeout_dropdown = lv_dropdown_create(tab);
     lv_dropdown_set_options(deep_sleep_timeout_dropdown, "Disabled\n5 min\n10 min\n15 min\n30 min\n60 min\n90 min");
-    lv_obj_set_size(deep_sleep_timeout_dropdown, 130, 48);
+    lv_obj_set_size(deep_sleep_timeout_dropdown, ui_x(130), ui_y(48));
     lv_obj_set_style_pad_top(deep_sleep_timeout_dropdown, 12, LV_PART_MAIN);  // Adjust top padding to vertically center text
-    lv_obj_set_pos(deep_sleep_timeout_dropdown, 420, 158);
-    lv_obj_set_style_text_font(deep_sleep_timeout_dropdown, &lv_font_montserrat_18, 0);
+    lv_obj_set_pos(deep_sleep_timeout_dropdown, ui_x(420), ui_y(158));
+    lv_obj_set_style_text_font(deep_sleep_timeout_dropdown, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     
     // Set current deep sleep timeout selection
     uint32_t deep_sleep_sec = PowerManager::getDeepSleepTimeout();
@@ -177,10 +178,10 @@ void UITabSettingsPower::create(lv_obj_t *tab) {
     // Explanatory note about IDLE/DISCONNECTED only (moved to bottom)
     lv_obj_t *note_label = lv_label_create(tab);
     lv_label_set_text(note_label, "Note: Power management is only active during IDLE or OFFLINE states.");
-    lv_obj_set_pos(note_label, 20, 215);
-    lv_obj_set_style_text_font(note_label, &lv_font_montserrat_14, 0);
+    lv_obj_set_pos(note_label, ui_x(20), ui_y(215));
+    lv_obj_set_style_text_font(note_label, ui_font(&lv_font_montserrat_14, &lv_font_montserrat_16), 0);
     lv_obj_set_style_text_color(note_label, UITheme::TEXT_DISABLED, 0);
-    lv_obj_set_width(note_label, 760);  // Full width
+    lv_obj_set_width(note_label, ui_x(640));  // Full width
     
     // Enable/disable power management controls based on switch state
     if (!PowerManager::isEnabled()) {
@@ -194,31 +195,31 @@ void UITabSettingsPower::create(lv_obj_t *tab) {
     // === Action Buttons (positioned at bottom with 20px margins) ===
     // Save button
     lv_obj_t *btn_save = lv_button_create(tab);
-    lv_obj_set_size(btn_save, 180, 50);
-    lv_obj_set_pos(btn_save, 20, 280);
+    lv_obj_set_size(btn_save, ui_x(180), ui_y(50));
+    lv_obj_set_pos(btn_save, ui_x(20), ui_y(280));
     lv_obj_set_style_bg_color(btn_save, UITheme::BTN_PLAY, LV_PART_MAIN);
     lv_obj_t *lbl_save = lv_label_create(btn_save);
     lv_label_set_text(lbl_save, "Save Settings");
-    lv_obj_set_style_text_font(lbl_save, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(lbl_save, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_center(lbl_save);
     lv_obj_add_event_cb(btn_save, btn_save_power_event_handler, LV_EVENT_CLICKED, NULL);
     
     // Reset to defaults button
     lv_obj_t *btn_reset = lv_button_create(tab);
-    lv_obj_set_size(btn_reset, 180, 50);
-    lv_obj_set_pos(btn_reset, 220, 280);
+    lv_obj_set_size(btn_reset, ui_x(180), ui_y(50));
+    lv_obj_set_pos(btn_reset, ui_x(220), ui_y(280));
     lv_obj_set_style_bg_color(btn_reset, UITheme::BG_BUTTON, LV_PART_MAIN);
     lv_obj_t *lbl_reset = lv_label_create(btn_reset);
     lv_label_set_text(lbl_reset, "Reset Defaults");
-    lv_obj_set_style_text_font(lbl_reset, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(lbl_reset, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_center(lbl_reset);
     lv_obj_add_event_cb(btn_reset, btn_reset_event_handler, LV_EVENT_CLICKED, NULL);
     
     // Status label (positioned below buttons)
     status_label = lv_label_create(tab);
     lv_label_set_text(status_label, "");
-    lv_obj_set_style_text_font(status_label, &lv_font_montserrat_16, 0);
-    lv_obj_set_pos(status_label, 20, 335);
+    lv_obj_set_style_text_font(status_label, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
+    lv_obj_set_pos(status_label, ui_x(20), ui_y(335));
 }
 
 // Save button event handler
