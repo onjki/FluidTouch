@@ -1,5 +1,6 @@
 #include "core/display_driver.h"
 #include "diag/diag_console.h"
+#include "core/reliability.h"
 #include <esp_heap_caps.h>
 #include <Wire.h>
 
@@ -361,6 +362,7 @@ void DisplayDriver::my_disp_flush(lv_display_t *disp, const lv_area_t *area, uin
     uint32_t t0 = micros();
     lv_draw_sw_rgb565_swap(px_map, w * h);
     lcd->pushImageDMA(area->x1, area->y1, w, h, (uint16_t *)px_map);
+    Reliability::noteFrame();
     diagNoteFlush(w * h, micros() - t0);
 
     lv_display_flush_ready(disp);
@@ -738,6 +740,7 @@ void DisplayDriver::my_disp_flush(lv_display_t* disp, const lv_area_t* area, uin
         syncRangeC2M(row_start, row_bytes);
     }
 
+    Reliability::noteFrame();
     diagNoteFlush((uint32_t)w * (uint32_t)h, micros() - t0);
     lv_display_flush_ready(disp);
 }

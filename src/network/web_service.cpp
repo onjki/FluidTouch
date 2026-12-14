@@ -5,7 +5,7 @@
 #include "network/fluidnc_client.h"
 #include "network/web_log.h"
 
-#include <Update.h>
+#include "core/reliability.h"
 #include <WebServer.h>
 #include <WiFi.h>
 #include <Preferences.h>
@@ -25,7 +25,11 @@ static char s_sta_pw[64] = {};
 static char s_web_pw[41] = {};
 
 static const char* s_ota_error = nullptr;
-static bool s_ota_began = false;
+// WebServer processes one multipart request at a time on webTask.
+static uint8_t* stagedImage=nullptr;
+static size_t usedBytes=0,capacity=0;
+static bool receiving=false,complete=false;
+static const esp_partition_t* destination=nullptr;
 
 static const char* k_hdrs[] = {"Authorization", "Last-Event-ID"};
 
@@ -88,7 +92,7 @@ static const char k_logs_page[] = R"HTML(<!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FluidTouch · Diagnostics</title>
+<title>FluidTouch Â· Diagnostics</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--edge:#2c3e49;--accent:#55e2c0;--muted:#a0b5c1}
@@ -112,7 +116,7 @@ input{background:#0b151e;accent-color:var(--accent)}
 input[type=checkbox]{vertical-align:middle}
 :focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 #log{margin:0;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;overflow-anchor:none;white-space:pre-wrap;overflow-wrap:anywhere;background:#080f15;color:#d2e2eb;font:13px/1.65 ui-monospace,Consolas,monospace;padding:14px 16px;border-block:1px solid var(--edge)}
-#log:empty:before{content:"Waiting for log messages…";color:var(--muted)}
+#log:empty:before{content:"Waiting for log messagesâ€¦";color:var(--muted)}
 #cmd{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px}
 #cmdtext{font:14px/1.5 ui-monospace,monospace;width:100%}
 .prompt{font:700 18px monospace}
@@ -139,7 +143,7 @@ small{color:var(--muted)}
 <button type="submit">Send</button><output id="cmdmsg"></output></form>
 </main>
 <dialog id="panel">
-<div class="bar"><h2>Panel settings</h2><button id="close">Close</button></div>
+<a href="/logs/history">Crash history</a><div class="bar"><h2>Panel settings</h2><button id="close">Close</button></div>
 <form id="sta"><b>Wi-Fi</b>
 <input name="ssid" aria-label="Network name" placeholder="Network name (SSID)" required maxlength="32">
 <input name="password" type="password" aria-label="Wi-Fi password" placeholder="Wi-Fi password" maxlength="63">
@@ -350,7 +354,7 @@ static void handleUpdatePage() {
     bool slot = esp_ota_get_next_update_partition(nullptr) != nullptr;
     MachineState state = FluidNCClient::getStatus().state;
     String html;
-    html.reserve(4931);
+    html.reserve(5900);
     html += R"HTML(<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -393,7 +397,13 @@ footer small{flex:1 1 220px}
     html += stateName(state);
     html += R"HTML(</b></div><div>OTA slot<b id="slot">)HTML";
     html += slot ? "Available" : "Unavailable";
-    html += R"HTML(</b></div></section>
+    html += "</b></div><div>Target<b>";
+    html += Reliability::target();
+    html += "</b></div><div>Boot<b id=boot>";
+    html += Reliability::status();
+    html += "</b></div>";
+    html += Reliability::canUpdate() ? "<div id=ready hidden>yes</div>" : "<div id=ready hidden>no</div>";
+    html += R"HTML(<a href="/logs/history">Crash history</a></section>
 <div id="pick" class="row"><div id="file">No file selected<small>Application image &middot; .bin</small></div>
 <input hidden type="file" id="f" accept=".bin"><button id="choose">Choose file</button></div>
 <progress max="100" value="0" id="bar" aria-label="Upload progress"></progress>
@@ -403,6 +413,7 @@ footer small{flex:1 1 220px}
 <script>
 const el=id=>document.getElementById(id),go=el('go'),choose=el('choose'),input=el('f');
 const blocked=el('slot').textContent!=='Available'?'No OTA slot on this panel.':
+ el('ready').textContent!=='yes'?el('boot').textContent+'. Refresh after boot checks.':
  ['Run','Jog','Hold'].includes(el('state').textContent)?'Machine busy. Refresh after motion stops.':'';
 let file=null;
 function status(text,error=false){el('msg').textContent=text;el('msg').className=error?'error':'';}
@@ -431,7 +442,7 @@ go.onclick=()=>{
  };
  x.onload=()=>{
   if(x.status!==200||x.responseText.trim()!=='OK')return fail(x.responseText||'Upload failed (HTTP '+x.status+')');
-  percent(100);status('Update accepted. Panel restarting. Reopen the panel log after restart.');
+  percent(100);status('Restarting. Allow 30 seconds of healthy UI operation, then check the boot status.');
  };
  x.onerror=()=>fail('Connection lost. Check the panel log before retrying.');
  const body=new FormData();body.append('firmware',file,file.name);x.send(body);
@@ -441,76 +452,101 @@ go.onclick=()=>{
     server.send(200, "text/html", html);
 }
 
+static void discardUpload(const char* reason=nullptr) {
+    heap_caps_free(stagedImage);
+    stagedImage=nullptr;
+    usedBytes=capacity=0;
+    receiving=complete=false;
+    destination=nullptr;
+    s_ota_error=reason;
+}
+
+static const char* installImage() {
+    if (s_ota_error) return s_ota_error;
+    if (!complete || !destination || !usedBytes || !stagedImage) return "Incomplete application";
+    if (!Reliability::canUpdate()) return "Boot not confirmed or rollback unavailable";
+    if (machineBusy()) return "Machine busy";
+    const char* error=Reliability::checkImage(stagedImage,usedBytes);
+    if (error) return error;
+    if (machineBusy()) return "Machine busy";
+    esp_ota_handle_t handle;
+    esp_err_t rc=esp_ota_begin(destination,usedBytes,&handle);
+    if (rc!=ESP_OK) return esp_err_to_name(rc);
+    for (size_t at=0;at<usedBytes;) {
+        if (machineBusy()) {
+            esp_ota_abort(handle);
+            return "Machine became busy";
+        }
+        size_t chunk=usedBytes-at;
+        if (chunk>4096) chunk=4096;
+        rc=esp_ota_write(handle,stagedImage+at,chunk);
+        if (rc!=ESP_OK) {
+            esp_ota_abort(handle);
+            return esp_err_to_name(rc);
+        }
+        at+=chunk;
+        if (at%65536==0) delay(1);
+    }
+    rc=esp_ota_end(handle);
+    if (rc!=ESP_OK) return esp_err_to_name(rc);
+    if (machineBusy()) return "Machine busy. Boot slot unchanged";
+    rc=esp_ota_set_boot_partition(destination);
+    return rc==ESP_OK ? nullptr : esp_err_to_name(rc);
+}
+
 static void handleUpdateDone() {
     if (!passwordMatches()) {
+        discardUpload();
         allow();
         return;
     }
-    if (s_ota_error) {
-        const char* msg = s_ota_error;
-        s_ota_error = nullptr;
-        s_ota_began = false;
-        server.send(409, "text/plain", msg);
+    const char* err=installImage();
+    discardUpload();
+    if (err) {
+        server.send(409,"text/plain",err);
         return;
     }
-    if (Update.hasError()) {
-        server.send(500, "text/plain", Update.errorString());
-        return;
-    }
-    server.send(200, "text/plain", "OK");
+    server.send(200,"text/plain","OK");
     delay(400);
     ESP.restart();
 }
 
 static void handleUpdateUpload() {
-    HTTPUpload& upload = server.upload();
-    if (upload.status == UPLOAD_FILE_START) {
-        s_ota_error = nullptr;
-        s_ota_began = false;
-        if (!passwordMatches()) {
-            s_ota_error = "login required";
-            return;
+    HTTPUpload& upload=server.upload();
+    if (upload.status==UPLOAD_FILE_START) {
+        if (receiving || complete || s_ota_error) return discardUpload("Expected one application");
+        if (!passwordMatches()) return discardUpload("Login required");
+        if (!Reliability::canUpdate()) return discardUpload("Boot not confirmed or rollback unavailable");
+        if (machineBusy()) return discardUpload("Machine busy");
+        String name=upload.filename;
+        name.toLowerCase();
+        if (upload.name!="firmware" || !name.endsWith(".bin") || name.indexOf("factory")>=0)
+            return discardUpload("Choose the application firmware.bin");
+        destination=esp_ota_get_next_update_partition(nullptr);
+        if (!destination || destination==esp_ota_get_running_partition())
+            return discardUpload("No inactive OTA slot");
+        receiving=true;
+    } else if (upload.status==UPLOAD_FILE_WRITE && receiving) {
+        if (machineBusy()) return discardUpload("Machine busy");
+        size_t n=upload.currentSize;
+        if (!n) return;
+        if (n>destination->size-usedBytes) return discardUpload("Image exceeds slot size");
+        if (usedBytes+n>capacity) {
+            size_t next=(usedBytes+n+262143u)&~size_t(262143u);
+            if (next>destination->size) next=destination->size;
+            void* buf=heap_caps_realloc(stagedImage,next,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
+            if (!buf) return discardUpload("Insufficient free PSRAM to stage image");
+            stagedImage=static_cast<uint8_t*>(buf);
+            capacity=next;
         }
-        if (machineBusy()) {
-            s_ota_error = "refused: machine is Run, Jog, or Hold";
-            return;
-        }
-        if (upload.filename.indexOf("factory") >= 0) {
-            s_ota_error = "upload firmware.bin, not firmware.factory.bin";
-            return;
-        }
-        if (!esp_ota_get_next_update_partition(nullptr)) {
-            s_ota_error = "this partition table has no OTA slot";
-            return;
-        }
-        if (!Update.begin(UPDATE_SIZE_UNKNOWN)) {
-            s_ota_error = Update.errorString();
-            return;
-        }
-        s_ota_began = true;
-    } else if (upload.status == UPLOAD_FILE_WRITE) {
-        if (s_ota_error || !s_ota_began) return;
-        if (machineBusy()) {
-            Update.abort();
-            s_ota_began = false;
-            s_ota_error = "refused: machine is Run, Jog, or Hold";
-            return;
-        }
-        if (Update.write(upload.buf, upload.currentSize) != upload.currentSize) {
-            s_ota_error = Update.errorString();
-            Update.abort();
-            s_ota_began = false;
-        }
-    } else if (upload.status == UPLOAD_FILE_END) {
-        if (s_ota_error || !s_ota_began) return;
-        if (!Update.end(true)) {
-            s_ota_error = Update.errorString();
-            s_ota_began = false;
-        }
-    } else if (upload.status == UPLOAD_FILE_ABORTED) {
-        if (s_ota_began) Update.abort();
-        s_ota_began = false;
-        if (!s_ota_error) s_ota_error = "upload aborted";
+        memcpy(stagedImage+usedBytes,upload.buf,n);
+        usedBytes+=n;
+    } else if (upload.status==UPLOAD_FILE_END && receiving) {
+        receiving=false;
+        complete=usedBytes && usedBytes==upload.totalSize;
+        if (!complete) discardUpload("Incomplete upload");
+    } else if (upload.status==UPLOAD_FILE_ABORTED) {
+        discardUpload();
     }
 }
 
@@ -525,6 +561,9 @@ static void webTask(void*) {
                 Serial.printf("Web update: %s\n", WebService::updateUrl().c_str());
             }
             server.handleClient();
+            // Request parsing and its upload callbacks run synchronously.
+            // Release any orphaned buffer after a dropped HTTP request.
+            if (stagedImage || receiving || s_ota_error) discardUpload();
         } else if (s_listening) {
             server.stop();
             s_listening = false;
@@ -536,6 +575,11 @@ static void webTask(void*) {
 static void registerRoutes() {
     server.on("/", HTTP_GET, handleLogs);
     server.on("/logs", HTTP_GET, handleLogs);
+    server.on("/logs/history", HTTP_GET, [](){
+        if (!allow()) return;
+        server.sendHeader("Cache-Control","no-store");
+        server.send(200,"text/plain",Reliability::history());
+    });
     server.on("/logs/stream", HTTP_GET, handleStream);
     server.on("/logs/clear", HTTP_POST, handleClear);
     server.on("/logs/cmd", HTTP_POST, handleCmd);

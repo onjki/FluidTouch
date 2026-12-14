@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include "core/reliability.h"
 #include <stdio.h>
 #include <lvgl.h>
 #include <WiFi.h>
@@ -86,6 +87,7 @@ void setup()
     }
     webLogInit();
     // Reason for this boot, into the UART and the /logs ring, before Wi-Fi.
+    Reliability::begin();
     diagRecordReset();
     WebService::start();
     // Station for /logs and /update while the Select Machine screen is up.
@@ -107,6 +109,7 @@ void setup()
     static DisplayDriver displayDriver;
     if (!displayDriver.init()) {
         Serial.println("ERROR: Failed to initialize display!");
+        Reliability::failTrial("display init failed");
         diagMarkDisplay(false, "init");
         diagMarkBacklight(false, "init");
         diagMarkLvgl(false, "init");
@@ -140,6 +143,7 @@ void setup()
     if (!touchDriver.init(displayDriver.getLCD())) {
 #endif
         Serial.println("ERROR: Failed to initialize touch!");
+        Reliability::failTrial("touch init failed");
         diagMarkTouch(false, "init");
         diagBootSummary();
         while (1) {
@@ -152,6 +156,7 @@ void setup()
         bool id_ok = pid && pid[0];
         char detail[48];
         snprintf(detail, sizeof(detail), "id=%s", id_ok ? pid : "none");
+        if (!id_ok) Reliability::failTrial("missing touch controller");
         diagMarkTouch(id_ok, detail);
     }
     Serial.println("Touch driver initialized successfully");
@@ -227,6 +232,7 @@ void setup()
         }
     }
 
+    if (!displayDriver.getDisplay()) Reliability::failTrial("missing LVGL display");
     diagMarkLvgl(displayDriver.getDisplay() != nullptr, "running");
     diagBootSummary();
 }
@@ -442,6 +448,7 @@ void loop()
     lastTick = currentMillis;
     
     lv_timer_handler();
+    Reliability::tick();
     delay(5);
     
     // Status update every 5 seconds

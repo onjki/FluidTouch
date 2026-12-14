@@ -1,6 +1,7 @@
 #include "diag/diag_console.h"
 
 #include "config.h"
+#include "core/reliability.h"
 #include "network/web_log.h"
 
 #include <Arduino.h>
@@ -103,6 +104,7 @@ void diagRecordReset() {
     s_last_panic = (panic == kNoPanic) ? "none" : resetReasonText(static_cast<esp_reset_reason_t>(panic));
 
     if (crash) {
+        Reliability::record(s_this_reset);
         Preferences prefs;
         if (prefs.begin(PREFS_SYSTEM_NAMESPACE, false)) {
             prefs.putUChar("last_panic", static_cast<uint8_t>(panic));
@@ -368,6 +370,7 @@ void cmdHelp() {
     reply("help commands:");
     reply("help");
     reply("info");
+    reply("history");
     reply("status");
     reply("i2cscan");
     reply("touch");
@@ -785,6 +788,7 @@ void dispatch(char* line) {
     }
     if (strcmp(line, "help") == 0) cmdHelp();
     else if (strcmp(line, "info") == 0) cmdInfo();
+    else if (strcmp(line, "history") == 0) reply(Reliability::history().c_str());
     else if (strcmp(line, "status") == 0) cmdStatus();
     else if (strcmp(line, "i2cscan") == 0) cmdI2CScan();
     else if (strcmp(line, "touch") == 0) cmdTouch();
