@@ -349,41 +349,92 @@ static void handleUpdatePage() {
     if (!allow()) return;
     bool slot = esp_ota_get_next_update_partition(nullptr) != nullptr;
     MachineState state = FluidNCClient::getStatus().state;
-    bool busy = machineBusy();
     String html;
-    html.reserve(2200);
-    html += R"HTML(<!DOCTYPE html><html><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FluidTouch update</title>
-<style>body{background:#111;color:#ddd;font:16px sans-serif;margin:24px}a{color:#7ddec8}
-button,input{font:inherit;padding:8px}#s{white-space:pre-wrap}</style></head><body>
-<p><a href="/logs">Live log</a></p><h1>Firmware update</h1>)HTML";
-    html += "<p>Machine: ";
+    html.reserve(4931);
+    html += R"HTML(<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FluidTouch &middot; Firmware update</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--accent:#55e2c0;--edge:#2c3e49;--muted:#a0b5c1}
+body{margin:0;background:#0c141b;color:#e5eff4;font:14px/1.5 system-ui,sans-serif;padding:0 clamp(12px,3vw,40px) 22px}
+header,.row,section,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:16px 0}
+strong{font-size:19px;letter-spacing:-.6px}
+strong span,a,code{color:var(--accent)}
+a{text-decoration:none}a:hover{text-decoration:underline}
+main{max-width:720px;margin:clamp(8px,6vh,72px) auto;background:#14212b;border:1px solid var(--edge);border-radius:14px}
+article,footer{padding:clamp(16px,3vw,28px)}
+h1{font-size:clamp(22px,4vw,28px);margin:0;letter-spacing:-.6px}
+p{color:var(--muted);margin:6px 0 16px}
+section{border-block:1px solid var(--edge);padding:14px 0;margin-bottom:18px;justify-content:start;gap:12px 36px;color:var(--muted)}
+b{color:#e5eff4;margin-left:8px}
+button{background:#1b2d39;border:1px solid #3d5261;border-radius:7px;padding:9px 14px;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
+#go{background:var(--accent);color:#072620;border:0}
+#pick{background:#080f15;border:1px dashed #547282;border-radius:9px;padding:18px}
+#file{overflow-wrap:anywhere;flex:1 1 180px}
+small{display:block;color:var(--muted);font-size:13px}
+progress{width:100%;height:8px;display:block;margin:20px 0 8px;border:0;accent-color:var(--accent);border-radius:6px;overflow:hidden}
+progress::-webkit-progress-bar{background:#304451}progress::-webkit-progress-value{background:var(--accent)}
+#msg{overflow-wrap:anywhere;flex:1;font-size:13px}
+.error{color:#ffac99}
+footer{border-top:1px solid var(--edge);padding-block:18px}
+footer small{flex:1 1 220px}
+@media(max-width:480px){button{width:100%}main{margin-top:4px}section{gap:8px 16px}}
+</style></head><body>
+<header><strong>Fluid<span>Touch</span></strong><a href="/logs">&larr; Panel log</a></header>
+<main><article>
+<h1>Firmware update</h1>
+<p>Choose the application image for your panel. Use <code>firmware.bin</code> from your PlatformIO build.</p>
+<section><div>Machine<b id="state">)HTML";
     html += stateName(state);
-    html += slot ? ". OTA slot: yes." : ". OTA slot: no. This board's partition table has a single app.";
-    html += busy ? " Upload is refused while the machine is Run, Jog, or Hold." : "";
-    html += "</p>";
-    html += R"HTML(<p>Upload <code>firmware.bin</code> from the PlatformIO build
-(<code>.pio/build/&lt;env&gt;/firmware.bin</code>). Do not upload <code>firmware.factory.bin</code>.</p>
-<input id=f type=file accept=".bin">
-<button id=go type=button>Upload and reboot</button>
-<pre id=s></pre>
+    html += R"HTML(</b></div><div>OTA slot<b id="slot">)HTML";
+    html += slot ? "Available" : "Unavailable";
+    html += R"HTML(</b></div></section>
+<div id="pick" class="row"><div id="file">No file selected<small>Application image &middot; .bin</small></div>
+<input hidden type="file" id="f" accept=".bin"><button id="choose">Choose file</button></div>
+<progress max="100" value="0" id="bar" aria-label="Upload progress"></progress>
+<div class="row"><output id="msg" role="status">Waiting for a file</output><span id="pct">0%</span></div>
+</article><footer><small>Keep the panel powered until it restarts.</small>
+<button id="go" disabled>Upload and reboot</button></footer></main>
 <script>
-document.getElementById('go').onclick=function(){
-  var f=document.getElementById('f').files[0];
-  var s=document.getElementById('s');
-  if(!f){s.textContent='Choose firmware.bin';return;}
-  if(/factory/i.test(f.name)){s.textContent='Use firmware.bin, not firmware.factory.bin';return;}
-  var x=new XMLHttpRequest();
-  x.open('POST','/update');
-  x.upload.onprogress=function(e){
-    if(e.lengthComputable) s.textContent='Uploading '+Math.floor(100*e.loaded/e.total)+'%';
-  };
-  x.onload=function(){s.textContent=x.status+' '+x.responseText;};
-  x.onerror=function(){s.textContent='Upload failed (connection lost). If the panel rebooted, open the log page again.';};
-  var b=new FormData();
-  b.append('firmware', f, f.name);
-  x.send(b);
+const el=id=>document.getElementById(id),go=el('go'),choose=el('choose'),input=el('f');
+const blocked=el('slot').textContent!=='Available'?'No OTA slot on this panel.':
+ ['Run','Jog','Hold'].includes(el('state').textContent)?'Machine busy. Refresh after motion stops.':'';
+let file=null;
+function status(text,error=false){el('msg').textContent=text;el('msg').className=error?'error':'';}
+function percent(n){el('bar').value=n;el('pct').textContent=n+'%';}
+function select(f){
+ file=null;go.disabled=true;percent(0);
+ el('file').textContent=f?f.name:'No file selected';
+ if(!f)return status('Waiting for a file');
+ if(!/\.bin$/i.test(f.name)||/factory/i.test(f.name)||!f.size)
+   return status('Choose a non-empty firmware.bin application image. Factory images are unsupported.',true);
+ file=f;go.disabled=false;
+ status('Ready to upload ('+(f.size/1048576).toFixed(2)+' MiB)');
+}
+if(blocked){choose.disabled=true;status(blocked,true);}
+choose.onclick=()=>input.click();
+input.onchange=()=>select(input.files[0]);
+function fail(text){status(text,true);choose.disabled=false;go.disabled=!file;}
+go.onclick=()=>{
+ if(!file||blocked||go.disabled)return;
+ go.disabled=choose.disabled=true;
+ percent(0);status('Uploading firmware...');
+ const x=new XMLHttpRequest();
+ x.open('POST','/update');
+ x.upload.onprogress=e=>{
+  if(e.lengthComputable){percent(Math.floor(100*e.loaded/e.total));if(e.loaded===e.total)status('Waiting for panel confirmation...');}
+ };
+ x.onload=()=>{
+  if(x.status!==200||x.responseText.trim()!=='OK')return fail(x.responseText||'Upload failed (HTTP '+x.status+')');
+  percent(100);status('Update accepted. Panel restarting. Reopen the panel log after restart.');
+ };
+ x.onerror=()=>fail('Connection lost. Check the panel log before retrying.');
+ const body=new FormData();body.append('firmware',file,file.name);x.send(body);
 };
 </script></body></html>)HTML";
     server.sendHeader("Cache-Control", "no-store");
