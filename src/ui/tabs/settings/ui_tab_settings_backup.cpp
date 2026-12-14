@@ -1,3 +1,4 @@
+#include "ui/ui_scale.h"
 #include "ui/tabs/settings/ui_tab_settings_backup.h"
 #include "ui/ui_theme.h"
 #include "ui/settings_manager.h"
@@ -21,45 +22,45 @@ void UITabSettingsBackup::create(lv_obj_t *tab) {
     // === Backup & Restore Section ===
     lv_obj_t *section_title = lv_label_create(tab);
     lv_label_set_text(section_title, "BACKUP & RESTORE");
-    lv_obj_set_style_text_font(section_title, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(section_title, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(section_title, UITheme::TEXT_DISABLED, 0);
-    lv_obj_set_pos(section_title, 20, 20);
+    lv_obj_set_pos(section_title, ui_x(20), ui_y(20));
     
     // Export settings button
     lv_obj_t *btn_export = lv_button_create(tab);
-    lv_obj_set_size(btn_export, 180, 50);
-    lv_obj_set_pos(btn_export, 20, 60);
+    lv_obj_set_size(btn_export, ui_x(180), ui_y(50));
+    lv_obj_set_pos(btn_export, ui_x(20), ui_y(60));
     lv_obj_set_style_bg_color(btn_export, UITheme::ACCENT_SECONDARY, LV_PART_MAIN);
     lv_obj_t *lbl_export = lv_label_create(btn_export);
     lv_label_set_text(lbl_export, LV_SYMBOL_DOWNLOAD " Export");
-    lv_obj_set_style_text_font(lbl_export, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(lbl_export, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_center(lbl_export);
     lv_obj_add_event_cb(btn_export, btn_export_event_handler, LV_EVENT_CLICKED, NULL);
     
     // Clear settings button
     lv_obj_t *btn_clear = lv_button_create(tab);
-    lv_obj_set_size(btn_clear, 180, 50);
-    lv_obj_set_pos(btn_clear, 220, 60);
+    lv_obj_set_size(btn_clear, ui_x(180), ui_y(50));
+    lv_obj_set_pos(btn_clear, ui_x(220), ui_y(60));
     lv_obj_set_style_bg_color(btn_clear, UITheme::STATE_ALARM, LV_PART_MAIN);
     lv_obj_t *lbl_clear = lv_label_create(btn_clear);
     lv_label_set_text(lbl_clear, LV_SYMBOL_TRASH " Clear All");
-    lv_obj_set_style_text_font(lbl_clear, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(lbl_clear, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_center(lbl_clear);
     lv_obj_add_event_cb(btn_clear, btn_clear_event_handler, LV_EVENT_CLICKED, NULL);
     
     // Description for backup section
     lv_obj_t *backup_desc_label = lv_label_create(tab);
     lv_label_set_text(backup_desc_label, "Export saves a backup file to the Display SD card.\nClear All erases all settings and restarts the device.");
-    lv_obj_set_style_text_font(backup_desc_label, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_font(backup_desc_label, ui_font(&lv_font_montserrat_14, &lv_font_montserrat_16), 0);
     lv_obj_set_style_text_color(backup_desc_label, UITheme::TEXT_DISABLED, 0);
-    lv_obj_set_pos(backup_desc_label, 20, 125);
+    lv_obj_set_pos(backup_desc_label, ui_x(20), ui_y(125));
     
     // Info section
     lv_obj_t *info_title = lv_label_create(tab);
     lv_label_set_text(info_title, "EXPORTED SETTINGS");
-    lv_obj_set_style_text_font(info_title, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(info_title, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(info_title, UITheme::TEXT_DISABLED, 0);
-    lv_obj_set_pos(info_title, 20, 180);
+    lv_obj_set_pos(info_title, ui_x(20), ui_y(180));
     
     // What gets exported
     lv_obj_t *export_list = lv_label_create(tab);
@@ -72,17 +73,17 @@ void UITabSettingsBackup::create(lv_obj_t *tab) {
         "• Macros\n"
         "• Power management settings\n"
         "• UI preferences");
-    lv_obj_set_style_text_font(export_list, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_font(export_list, ui_font(&lv_font_montserrat_14, &lv_font_montserrat_16), 0);
     lv_obj_set_style_text_color(export_list, UITheme::TEXT_LIGHT, 0);
-    lv_obj_set_pos(export_list, 20, 215);
-    lv_obj_set_width(export_list, 760);
+    lv_obj_set_pos(export_list, ui_x(20), ui_y(215));
+    lv_obj_set_width(export_list, ui_x(640));
     
     // Status label
     status_label = lv_label_create(tab);
     lv_label_set_text(status_label, "");
-    lv_obj_set_style_text_font(status_label, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_font(status_label, ui_font(&lv_font_montserrat_14, &lv_font_montserrat_16), 0);
     lv_obj_set_style_text_color(status_label, UITheme::UI_INFO, 0);
-    lv_obj_set_pos(status_label, 20, 335);
+    lv_obj_set_pos(status_label, ui_x(20), ui_y(335));
 }
 
 // Export settings button event handler
@@ -114,7 +115,7 @@ static void btn_export_event_handler(lv_event_t *e) {
             
             // Show success dialog with important information
             lv_obj_t *dialog = lv_obj_create(backdrop);
-            lv_obj_set_size(dialog, 650, 300);
+            lv_obj_set_size(dialog, ui_x(650), ui_y(300));
             lv_obj_center(dialog);
             lv_obj_set_style_bg_color(dialog, UITheme::BG_MEDIUM, 0);
             lv_obj_set_style_border_width(dialog, 3, 0);
@@ -125,36 +126,36 @@ static void btn_export_event_handler(lv_event_t *e) {
             // Title
             lv_obj_t *title = lv_label_create(dialog);
             lv_label_set_text(title, LV_SYMBOL_OK " Export Successful");
-            lv_obj_set_style_text_font(title, &lv_font_montserrat_22, 0);
+            lv_obj_set_style_text_font(title, ui_font(&lv_font_montserrat_22, &lv_font_montserrat_26), 0);
             lv_obj_set_style_text_color(title, UITheme::UI_SUCCESS, 0);
             lv_obj_set_pos(title, 0, 0);
             
             // Success message with file location
             lv_obj_t *success_msg = lv_label_create(dialog);
             lv_label_set_text(success_msg, "Settings have been exported to:\n/fluidtouch_settings.json\n\nFile location: Display SD card root");
-            lv_obj_set_style_text_font(success_msg, &lv_font_montserrat_16, 0);
+            lv_obj_set_style_text_font(success_msg, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
             lv_obj_set_style_text_color(success_msg, UITheme::TEXT_LIGHT, 0);
             lv_obj_set_style_text_align(success_msg, LV_TEXT_ALIGN_CENTER, 0);
-            lv_obj_set_pos(success_msg, 0, 40);
-            lv_obj_set_width(success_msg, 610);
+            lv_obj_set_pos(success_msg, 0, ui_y(40));
+            lv_obj_set_width(success_msg, ui_x(610));
             
             // Warning about WiFi passwords
             lv_obj_t *warning = lv_label_create(dialog);
             lv_label_set_text(warning, LV_SYMBOL_WARNING " WiFi passwords are NOT included\nin the backup file for security reasons.");
-            lv_obj_set_style_text_font(warning, &lv_font_montserrat_14, 0);
+            lv_obj_set_style_text_font(warning, ui_font(&lv_font_montserrat_14, &lv_font_montserrat_16), 0);
             lv_obj_set_style_text_color(warning, UITheme::UI_WARNING, 0);
             lv_obj_set_style_text_align(warning, LV_TEXT_ALIGN_CENTER, 0);
-            lv_obj_set_pos(warning, 0, 145);
-            lv_obj_set_width(warning, 610);
+            lv_obj_set_pos(warning, 0, ui_y(145));
+            lv_obj_set_width(warning, ui_x(610));
             
             // OK button
             lv_obj_t *btn_ok = lv_button_create(dialog);
-            lv_obj_set_size(btn_ok, 200, 50);
-            lv_obj_set_pos(btn_ok, 225, 210);
+            lv_obj_set_size(btn_ok, ui_x(200), ui_y(50));
+            lv_obj_set_pos(btn_ok, ui_x(225), ui_y(210));
             lv_obj_set_style_bg_color(btn_ok, UITheme::BTN_PLAY, 0);
             lv_obj_t *lbl_ok = lv_label_create(btn_ok);
             lv_label_set_text(lbl_ok, "OK");
-            lv_obj_set_style_text_font(lbl_ok, &lv_font_montserrat_18, 0);
+            lv_obj_set_style_text_font(lbl_ok, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
             lv_obj_center(lbl_ok);
             lv_obj_add_event_cb(btn_ok, [](lv_event_t *e) {
                 if (lv_event_get_code(e) == LV_EVENT_CLICKED) {
@@ -192,7 +193,7 @@ static void btn_clear_event_handler(lv_event_t *e) {
         
         // Show confirmation dialog
         lv_obj_t *dialog = lv_obj_create(backdrop);
-        lv_obj_set_size(dialog, 600, 350);
+        lv_obj_set_size(dialog, ui_x(600), ui_y(350));
         lv_obj_center(dialog);
         lv_obj_set_style_bg_color(dialog, UITheme::BG_MEDIUM, 0);
         lv_obj_set_style_border_width(dialog, 3, 0);
@@ -203,16 +204,16 @@ static void btn_clear_event_handler(lv_event_t *e) {
         // Title
         lv_obj_t *title = lv_label_create(dialog);
         lv_label_set_text(title, LV_SYMBOL_WARNING " Clear All Settings?");
-        lv_obj_set_style_text_font(title, &lv_font_montserrat_22, 0);
+        lv_obj_set_style_text_font(title, ui_font(&lv_font_montserrat_22, &lv_font_montserrat_26), 0);
         lv_obj_set_style_text_color(title, UITheme::STATE_ALARM, 0);
         lv_obj_set_pos(title, 0, 0);
         
         // Warning message
         lv_obj_t *warning_msg = lv_label_create(dialog);
         lv_label_set_text(warning_msg, "This will permanently delete:");
-        lv_obj_set_style_text_font(warning_msg, &lv_font_montserrat_16, 0);
+        lv_obj_set_style_text_font(warning_msg, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
         lv_obj_set_style_text_color(warning_msg, UITheme::TEXT_LIGHT, 0);
-        lv_obj_set_pos(warning_msg, 0, 40);
+        lv_obj_set_pos(warning_msg, 0, ui_y(40));
         
         // List of items to be deleted
         lv_obj_t *delete_list = lv_label_create(dialog);
@@ -223,21 +224,21 @@ static void btn_clear_event_handler(lv_event_t *e) {
             "• All macros\n"
             "• Power management settings\n"
             "• UI preferences");
-        lv_obj_set_style_text_font(delete_list, &lv_font_montserrat_14, 0);
+        lv_obj_set_style_text_font(delete_list, ui_font(&lv_font_montserrat_14, &lv_font_montserrat_16), 0);
         lv_obj_set_style_text_color(delete_list, UITheme::TEXT_LIGHT, 0);
-        lv_obj_set_pos(delete_list, 20, 75);
+        lv_obj_set_pos(delete_list, ui_x(20), ui_y(75));
         
         // Continue message
         lv_obj_t *continue_msg = lv_label_create(dialog);
         lv_label_set_text(continue_msg, "The device will restart after clearing.");
-        lv_obj_set_style_text_font(continue_msg, &lv_font_montserrat_14, 0);
+        lv_obj_set_style_text_font(continue_msg, ui_font(&lv_font_montserrat_14, &lv_font_montserrat_16), 0);
         lv_obj_set_style_text_color(continue_msg, UITheme::UI_WARNING, 0);
-        lv_obj_set_pos(continue_msg, 0, 210);
+        lv_obj_set_pos(continue_msg, 0, ui_y(210));
         
         // Button container for horizontal layout
         lv_obj_t *btn_container = lv_obj_create(dialog);
-        lv_obj_set_size(btn_container, 560, 60);
-        lv_obj_set_pos(btn_container, 0, 250);
+        lv_obj_set_size(btn_container, ui_x(560), ui_y(60));
+        lv_obj_set_pos(btn_container, 0, ui_y(250));
         lv_obj_set_style_bg_opa(btn_container, LV_OPA_TRANSP, 0);
         lv_obj_set_style_border_width(btn_container, 0, 0);
         lv_obj_set_style_pad_all(btn_container, 0, 0);
@@ -247,11 +248,11 @@ static void btn_clear_event_handler(lv_event_t *e) {
         
         // Clear & Restart button (left)
         lv_obj_t *btn_clear_confirm = lv_button_create(btn_container);
-        lv_obj_set_size(btn_clear_confirm, 240, 50);
+        lv_obj_set_size(btn_clear_confirm, ui_x(240), ui_y(50));
         lv_obj_set_style_bg_color(btn_clear_confirm, UITheme::STATE_ALARM, 0);
         lv_obj_t *lbl_clear_confirm = lv_label_create(btn_clear_confirm);
         lv_label_set_text(lbl_clear_confirm, LV_SYMBOL_TRASH " Clear & Restart");
-        lv_obj_set_style_text_font(lbl_clear_confirm, &lv_font_montserrat_16, 0);
+        lv_obj_set_style_text_font(lbl_clear_confirm, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
         lv_obj_center(lbl_clear_confirm);
         lv_obj_add_event_cb(btn_clear_confirm, [](lv_event_t *e) {
             if (lv_event_get_code(e) == LV_EVENT_CLICKED) {
@@ -288,11 +289,11 @@ static void btn_clear_event_handler(lv_event_t *e) {
         
         // Cancel button (right)
         lv_obj_t *btn_cancel = lv_button_create(btn_container);
-        lv_obj_set_size(btn_cancel, 240, 50);
+        lv_obj_set_size(btn_cancel, ui_x(240), ui_y(50));
         lv_obj_set_style_bg_color(btn_cancel, UITheme::BG_BUTTON, 0);
         lv_obj_t *lbl_cancel = lv_label_create(btn_cancel);
         lv_label_set_text(lbl_cancel, "Cancel");
-        lv_obj_set_style_text_font(lbl_cancel, &lv_font_montserrat_18, 0);
+        lv_obj_set_style_text_font(lbl_cancel, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
         lv_obj_center(lbl_cancel);
         lv_obj_add_event_cb(btn_cancel, [](lv_event_t *e) {
             if (lv_event_get_code(e) == LV_EVENT_CLICKED) {

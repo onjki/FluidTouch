@@ -103,7 +103,7 @@ void UITabStatus::create(lv_obj_t *tab) {
     // MACHINE STATE - Industrial header
     lv_obj_t *state_label = lv_label_create(tab);
     lv_label_set_text(state_label, "STATE");
-    lv_obj_set_style_text_font(state_label, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(state_label, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(state_label, UITheme::TEXT_DISABLED, 0);
     lv_obj_set_pos(state_label, ui_x(0), ui_y(0));
 
@@ -121,7 +121,7 @@ void UITabStatus::create(lv_obj_t *tab) {
     lv_obj_set_style_bg_color(btn_pause, UITheme::STATE_HOLD, LV_PART_MAIN);
     lbl_pause = lv_label_create(btn_pause);
     lv_label_set_text(lbl_pause, LV_SYMBOL_PAUSE " Pause");
-    lv_obj_set_style_text_font(lbl_pause, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_pause, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(lbl_pause);
     lv_obj_add_event_cb(btn_pause, onPauseResumeClicked, LV_EVENT_CLICKED, nullptr);
     lv_obj_add_flag(btn_pause, LV_OBJ_FLAG_HIDDEN);
@@ -133,7 +133,7 @@ void UITabStatus::create(lv_obj_t *tab) {
     lv_obj_set_style_bg_color(btn_stop, UITheme::BTN_ESTOP, LV_PART_MAIN);
     lv_obj_t *lbl_stop = lv_label_create(btn_stop);
     lv_label_set_text(lbl_stop, LV_SYMBOL_STOP " STOP");
-    lv_obj_set_style_text_font(lbl_stop, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_stop, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(lbl_stop);
     lv_obj_add_event_cb(btn_stop, onStopClicked, LV_EVENT_CLICKED, nullptr);
     lv_obj_add_flag(btn_stop, LV_OBJ_FLAG_HIDDEN);
@@ -145,7 +145,7 @@ void UITabStatus::create(lv_obj_t *tab) {
     lv_obj_set_style_bg_color(btn_cancel_jog, UITheme::UI_WARNING, LV_PART_MAIN);
     lv_obj_t *lbl_cancel_jog = lv_label_create(btn_cancel_jog);
     lv_label_set_text(lbl_cancel_jog, LV_SYMBOL_STOP " Cancel Jog");
-    lv_obj_set_style_text_font(lbl_cancel_jog, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(lbl_cancel_jog, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
     lv_obj_center(lbl_cancel_jog);
     lv_obj_add_event_cb(btn_cancel_jog, onCancelJogClicked, LV_EVENT_CLICKED, nullptr);
     lv_obj_add_flag(btn_cancel_jog, LV_OBJ_FLAG_HIDDEN);
@@ -160,7 +160,7 @@ void UITabStatus::create(lv_obj_t *tab) {
     // WCS BUTTON - Top right corner
     lv_obj_t *wcs_header = lv_label_create(tab);
     lv_label_set_text(wcs_header, "WCS");
-    lv_obj_set_style_text_font(wcs_header, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(wcs_header, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(wcs_header, UITheme::TEXT_DISABLED, 0);
     lv_obj_set_pos(wcs_header, ui_x(615), ui_y(0));
     
@@ -180,7 +180,7 @@ void UITabStatus::create(lv_obj_t *tab) {
     // PRB label + probe indicator (shares the header row with position column headers)
     lv_obj_t *prb_label = lv_label_create(tab);
     lv_label_set_text(prb_label, "PRB");
-    lv_obj_set_style_text_font(prb_label, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(prb_label, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(prb_label, UITheme::ACCENT_SECONDARY, 0);
     lv_obj_set_pos(prb_label, ui_x(22), ui_y(70));
 
@@ -196,7 +196,7 @@ void UITabStatus::create(lv_obj_t *tab) {
     // WORK POSITION - Left column
     lv_obj_t *wpos_header = lv_label_create(tab);
     lv_label_set_text(wpos_header, "WORK POSITION");
-    lv_obj_set_style_text_font(wpos_header, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(wpos_header, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(wpos_header, UITheme::TEXT_DISABLED, 0);
     lv_obj_set_pos(wpos_header, ui_x(70), ui_y(70));
 
@@ -324,7 +324,7 @@ void UITabStatus::create(lv_obj_t *tab) {
     // MACHINE POSITION - Center column
     lv_obj_t *mpos_header = lv_label_create(tab);
     lv_label_set_text(mpos_header, "MACHINE POSITION");
-    lv_obj_set_style_text_font(mpos_header, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(mpos_header, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(mpos_header, UITheme::TEXT_DISABLED, 0);
     lv_obj_set_pos(mpos_header, ui_x(260), ui_y(70));
 
@@ -496,7 +496,7 @@ void UITabStatus::create(lv_obj_t *tab) {
             }
             continue;
         }
-        int shift = (visible_axis_rows - row) * 45;
+        int shift = ui_y(95 + visible_axis_rows * 45) - ui_y(95 + row * 45);
         if (shift != 0) {
             for (lv_obj_t *obj : axis_rows[row].objs) {
                 if (obj) lv_obj_set_y(obj, lv_obj_get_style_y(obj, LV_PART_MAIN) + shift);
@@ -508,24 +508,24 @@ void UITabStatus::create(lv_obj_t *tab) {
     // MODAL STATES - Right column (labels at x=615, values at x=735)
     lv_obj_t *modal_header = lv_label_create(tab);
     lv_label_set_text(modal_header, "MODAL");
-    lv_obj_set_style_text_font(modal_header, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(modal_header, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(modal_header, UITheme::TEXT_DISABLED, 0);
     lv_obj_set_pos(modal_header, ui_x(615), ui_y(70));
 
 
-    int modalStart = 99;
-    int modalSpacing = 31;
+    int modalStart = ui_y(99);
+    int modalSpacing = ui_y(31);
     int modalPosition = 0;
     // PLANE
     lv_obj_t *status_plane_label = lv_label_create(tab);
     lv_label_set_text(status_plane_label, "PLANE");
-    lv_obj_set_style_text_font(status_plane_label, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(status_plane_label, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
     lv_obj_set_style_text_color(status_plane_label, UITheme::ACCENT_SECONDARY, 0);
     lv_obj_set_pos(status_plane_label, ui_x(615), modalStart + (modalSpacing * modalPosition));
     
     lbl_modal_plane = lv_label_create(tab);
     lv_label_set_text(lbl_modal_plane, "---");
-    lv_obj_set_style_text_font(lbl_modal_plane, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(lbl_modal_plane, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
     lv_obj_set_style_text_color(lbl_modal_plane, UITheme::UI_SECONDARY, 0);
     lv_obj_set_pos(lbl_modal_plane, ui_x(735), modalStart + (modalSpacing * modalPosition));
 
@@ -534,13 +534,13 @@ void UITabStatus::create(lv_obj_t *tab) {
     // DIST
     lv_obj_t *status_dist_label = lv_label_create(tab);
     lv_label_set_text(status_dist_label, "DIST");
-    lv_obj_set_style_text_font(status_dist_label, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(status_dist_label, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
     lv_obj_set_style_text_color(status_dist_label, UITheme::ACCENT_SECONDARY, 0);
     lv_obj_set_pos(status_dist_label, ui_x(615), modalStart + (modalSpacing * modalPosition));
     
     lbl_modal_dist = lv_label_create(tab);
     lv_label_set_text(lbl_modal_dist, "---");
-    lv_obj_set_style_text_font(lbl_modal_dist, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(lbl_modal_dist, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
     lv_obj_set_style_text_color(lbl_modal_dist, UITheme::UI_SECONDARY, 0);
     lv_obj_set_pos(lbl_modal_dist, ui_x(735), modalStart + (modalSpacing * modalPosition));
 
@@ -549,13 +549,13 @@ void UITabStatus::create(lv_obj_t *tab) {
     // UNITS
     lv_obj_t *status_units_label = lv_label_create(tab);
     lv_label_set_text(status_units_label, "UNITS");
-    lv_obj_set_style_text_font(status_units_label, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(status_units_label, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
     lv_obj_set_style_text_color(status_units_label, UITheme::ACCENT_SECONDARY, 0);
     lv_obj_set_pos(status_units_label, ui_x(615), modalStart + (modalSpacing * modalPosition));
     
     lbl_modal_units = lv_label_create(tab);
     lv_label_set_text(lbl_modal_units, "---");
-    lv_obj_set_style_text_font(lbl_modal_units, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(lbl_modal_units, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
     lv_obj_set_style_text_color(lbl_modal_units, UITheme::POS_WORK, 0);
     lv_obj_set_pos(lbl_modal_units, ui_x(735), modalStart + (modalSpacing * modalPosition));
 
@@ -564,13 +564,13 @@ void UITabStatus::create(lv_obj_t *tab) {
     // MOTION
     lv_obj_t *status_motion_label = lv_label_create(tab);
     lv_label_set_text(status_motion_label, "MOTION");
-    lv_obj_set_style_text_font(status_motion_label, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(status_motion_label, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
     lv_obj_set_style_text_color(status_motion_label, UITheme::ACCENT_SECONDARY, 0);
     lv_obj_set_pos(status_motion_label, ui_x(615), modalStart + (modalSpacing * modalPosition));
     
     lbl_modal_motion = lv_label_create(tab);
     lv_label_set_text(lbl_modal_motion, "---");
-    lv_obj_set_style_text_font(lbl_modal_motion, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(lbl_modal_motion, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
     lv_obj_set_style_text_color(lbl_modal_motion, UITheme::UI_INFO, 0);
     lv_obj_set_pos(lbl_modal_motion, ui_x(735), modalStart + (modalSpacing * modalPosition));
 
@@ -579,13 +579,13 @@ void UITabStatus::create(lv_obj_t *tab) {
     // FEED
     lv_obj_t *status_feedrate_label = lv_label_create(tab);
     lv_label_set_text(status_feedrate_label, "FEED");
-    lv_obj_set_style_text_font(status_feedrate_label, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(status_feedrate_label, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
     lv_obj_set_style_text_color(status_feedrate_label, UITheme::ACCENT_SECONDARY, 0);
     lv_obj_set_pos(status_feedrate_label, ui_x(615), modalStart + (modalSpacing * modalPosition));
     
     lbl_modal_feedrate = lv_label_create(tab);
     lv_label_set_text(lbl_modal_feedrate, "---");
-    lv_obj_set_style_text_font(lbl_modal_feedrate, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(lbl_modal_feedrate, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
     lv_obj_set_style_text_color(lbl_modal_feedrate, UITheme::UI_INFO, 0);
     lv_obj_set_pos(lbl_modal_feedrate, ui_x(735), modalStart + (modalSpacing * modalPosition));
 
@@ -594,13 +594,13 @@ void UITabStatus::create(lv_obj_t *tab) {
     // SPINDLE
     lv_obj_t *status_spindle_label = lv_label_create(tab);
     lv_label_set_text(status_spindle_label, "SPINDLE");
-    lv_obj_set_style_text_font(status_spindle_label, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(status_spindle_label, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
     lv_obj_set_style_text_color(status_spindle_label, UITheme::ACCENT_SECONDARY, 0);
     lv_obj_set_pos(status_spindle_label, ui_x(615), modalStart + (modalSpacing * modalPosition));
     
     lbl_modal_spindle = lv_label_create(tab);
     lv_label_set_text(lbl_modal_spindle, "---");
-    lv_obj_set_style_text_font(lbl_modal_spindle, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(lbl_modal_spindle, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
     lv_obj_set_style_text_color(lbl_modal_spindle, UITheme::UI_INFO, 0);
     lv_obj_set_pos(lbl_modal_spindle, ui_x(735), modalStart + (modalSpacing * modalPosition));
 
@@ -609,13 +609,13 @@ void UITabStatus::create(lv_obj_t *tab) {
     // COOLANT
     lv_obj_t *status_coolant_label = lv_label_create(tab);
     lv_label_set_text(status_coolant_label, "COOLANT");
-    lv_obj_set_style_text_font(status_coolant_label, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(status_coolant_label, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
     lv_obj_set_style_text_color(status_coolant_label, UITheme::ACCENT_SECONDARY, 0);
     lv_obj_set_pos(status_coolant_label, ui_x(615), modalStart + (modalSpacing * modalPosition));
     
     lbl_modal_coolant = lv_label_create(tab);
     lv_label_set_text(lbl_modal_coolant, "---");
-    lv_obj_set_style_text_font(lbl_modal_coolant, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(lbl_modal_coolant, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
     lv_obj_set_style_text_color(lbl_modal_coolant, UITheme::UI_INFO, 0);
     coolant_base_y = modalStart + (modalSpacing * modalPosition);
     lv_obj_set_pos(lbl_modal_coolant, ui_x(735), coolant_base_y);
@@ -625,13 +625,13 @@ void UITabStatus::create(lv_obj_t *tab) {
     // TOOL
     lv_obj_t *status_tool_label = lv_label_create(tab);
     lv_label_set_text(status_tool_label, "TOOL");
-    lv_obj_set_style_text_font(status_tool_label, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(status_tool_label, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
     lv_obj_set_style_text_color(status_tool_label, UITheme::ACCENT_SECONDARY, 0);
     lv_obj_set_pos(status_tool_label, ui_x(615), modalStart + (modalSpacing * modalPosition));
     
     lbl_modal_tool = lv_label_create(tab);
     lv_label_set_text(lbl_modal_tool, "---");
-    lv_obj_set_style_text_font(lbl_modal_tool, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(lbl_modal_tool, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
     lv_obj_set_style_text_color(lbl_modal_tool, UITheme::UI_WARNING, 0);
     lv_obj_set_pos(lbl_modal_tool, ui_x(735), modalStart + (modalSpacing * modalPosition));
 
@@ -640,7 +640,7 @@ void UITabStatus::create(lv_obj_t *tab) {
     // FEED RATE & SPINDLE - Third column (moved 20px left: 475→455)
     lv_obj_t *status_feed_header = lv_label_create(tab);
     lv_label_set_text(status_feed_header, "FEED RATE");
-    lv_obj_set_style_text_font(status_feed_header, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(status_feed_header, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(status_feed_header, UITheme::TEXT_DISABLED, 0);
     lv_obj_set_pos(status_feed_header, ui_x(455), ui_y(70));
 
@@ -652,32 +652,32 @@ void UITabStatus::create(lv_obj_t *tab) {
     
     lbl_feed_override = lv_label_create(tab);
     lv_label_set_text(lbl_feed_override, "---%");
-    lv_obj_set_style_text_font(lbl_feed_override, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(lbl_feed_override, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(lbl_feed_override, UITheme::UI_INFO, 0);
     lv_obj_set_pos(lbl_feed_override, ui_x(555), ui_y(70));  // Right next to value
     
     lbl_feed_units = lv_label_create(tab);
     lv_label_set_text(lbl_feed_units, "mm/min");
-    lv_obj_set_style_text_font(lbl_feed_units, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(lbl_feed_units, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(lbl_feed_units, UITheme::TEXT_DISABLED, 0);
     lv_obj_set_pos(lbl_feed_units, ui_x(455), ui_y(129));  // Moved up 2px from 131
 
     // RAPID OVERRIDE - Between feed and spindle
     lv_obj_t *status_rapid_label = lv_label_create(tab);
     lv_label_set_text(status_rapid_label, "RAPID");
-    lv_obj_set_style_text_font(status_rapid_label, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(status_rapid_label, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(status_rapid_label, UITheme::TEXT_DISABLED, 0);
     lv_obj_set_pos(status_rapid_label, ui_x(455), ui_y(147));
     
     lbl_rapid_override = lv_label_create(tab);
     lv_label_set_text(lbl_rapid_override, "---%");
-    lv_obj_set_style_text_font(lbl_rapid_override, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(lbl_rapid_override, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(lbl_rapid_override, UITheme::UI_INFO, 0);
     lv_obj_set_pos(lbl_rapid_override, ui_x(555), ui_y(147));  // Right aligned with percentage
 
     lv_obj_t *status_speed_header = lv_label_create(tab);
     lv_label_set_text(status_speed_header, "SPINDLE");
-    lv_obj_set_style_text_font(status_speed_header, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(status_speed_header, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(status_speed_header, UITheme::TEXT_DISABLED, 0);
     lv_obj_set_pos(status_speed_header, ui_x(455), ui_y(164));
 
@@ -689,13 +689,13 @@ void UITabStatus::create(lv_obj_t *tab) {
     
     lbl_spindle_override = lv_label_create(tab);
     lv_label_set_text(lbl_spindle_override, "---%");
-    lv_obj_set_style_text_font(lbl_spindle_override, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(lbl_spindle_override, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(lbl_spindle_override, UITheme::UI_INFO, 0);
     lv_obj_set_pos(lbl_spindle_override, ui_x(555), ui_y(164));  // Right next to value
     
     lbl_spindle_units = lv_label_create(tab);
     lv_label_set_text(lbl_spindle_units, "RPM");
-    lv_obj_set_style_text_font(lbl_spindle_units, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(lbl_spindle_units, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(lbl_spindle_units, UITheme::TEXT_DISABLED, 0);
     lv_obj_set_pos(lbl_spindle_units, ui_x(455), ui_y(222));  // Second line
 
@@ -712,9 +712,9 @@ void UITabStatus::create(lv_obj_t *tab) {
 
     lv_obj_t *message_header = lv_label_create(tab);
     lv_label_set_text(message_header, "MESSAGE");
-    lv_obj_set_style_text_font(message_header, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(message_header, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(message_header, UITheme::TEXT_DISABLED, 0);
-    lv_obj_set_pos(message_header, ui_x(0), message_label_y);
+    lv_obj_set_pos(message_header, ui_x(0), ui_y(message_label_y));
 
     // Hide MESSAGE label with 4 axis rows to avoid interference with the A position fields
     if (four_axis_rows) {
@@ -723,9 +723,9 @@ void UITabStatus::create(lv_obj_t *tab) {
 
     lbl_message = lv_label_create(tab);
     lv_label_set_text(lbl_message, "No messages.");
-    lv_obj_set_size(lbl_message, message_width, message_height);
+    lv_obj_set_size(lbl_message, ui_x(message_width), ui_y(message_height));
     lv_label_set_long_mode(lbl_message, LV_LABEL_LONG_WRAP);
-    lv_obj_set_style_text_font(lbl_message, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(lbl_message, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
     lv_obj_set_style_text_color(lbl_message, UITheme::TEXT_LIGHT, 0);
     lv_obj_set_style_bg_color(lbl_message, UITheme::BG_MEDIUM, 0);
     lv_obj_set_style_bg_opa(lbl_message, LV_OPA_COVER, 0);
@@ -733,7 +733,7 @@ void UITabStatus::create(lv_obj_t *tab) {
     lv_obj_set_style_border_color(lbl_message, UITheme::BORDER_MEDIUM, 0);
     lv_obj_set_style_radius(lbl_message, 5, 0);
     lv_obj_set_style_pad_all(lbl_message, 5, 0);
-    lv_obj_set_pos(lbl_message, ui_x(0), message_y);
+    lv_obj_set_pos(lbl_message, ui_x(0), ui_y(message_y));
 }
 
 void UITabStatus::updateMessage(const char *message) {
@@ -1003,7 +1003,7 @@ void UITabStatus::updateModalStates(const char *wcs, const char *plane, const ch
         lv_label_set_text(lbl_modal_coolant, coolant);
         // Use smaller font and slight y offset when both M7 and M8 are active
         lv_obj_set_style_text_font(lbl_modal_coolant,
-            bothActive ? &lv_font_montserrat_16 : &lv_font_montserrat_20, 0);
+            bothActive ? ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18) : ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
         lv_obj_set_y(lbl_modal_coolant, coolant_base_y + (bothActive ? 2 : 0));
         strncpy(last_modal_coolant, coolant, sizeof(last_modal_coolant) - 1);
         last_modal_coolant[sizeof(last_modal_coolant) - 1] = '\0';
@@ -1149,9 +1149,9 @@ void UITabStatus::position_field_event_handler(lv_event_t *e) {
             
             // Create number pad buttons (3x4 grid)
             const char* num_labels[] = {"7", "8", "9", "4", "5", "6", "1", "2", "3", ".", "0", "-"};
-            int btn_width = 97;
-            int btn_height = 48;
-            int gap = 5;
+            const int btn_width = ui_x(97);
+            const int btn_height = ui_y(48);
+            const int gap = ui_y(5);
             
             for (int i = 0; i < 12; i++) {
                 int row = i / 3;
@@ -1188,7 +1188,7 @@ void UITabStatus::position_field_event_handler(lv_event_t *e) {
             
             lv_obj_t *lbl_clear = lv_label_create(btn_clear);
             lv_label_set_text(lbl_clear, "CLEAR");
-            lv_obj_set_style_text_font(lbl_clear, &lv_font_montserrat_18, 0);
+            lv_obj_set_style_text_font(lbl_clear, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
             lv_obj_center(lbl_clear);
             
             lv_obj_add_event_cb(btn_clear, [](lv_event_t *e) {
@@ -1224,7 +1224,7 @@ void UITabStatus::position_field_event_handler(lv_event_t *e) {
             
             lv_obj_t *lbl_ok = lv_label_create(btn_ok);
             lv_label_set_text(lbl_ok, "OK");
-            lv_obj_set_style_text_font(lbl_ok, &lv_font_montserrat_18, 0);
+            lv_obj_set_style_text_font(lbl_ok, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
             lv_obj_center(lbl_ok);
             
             lv_obj_add_event_cb(btn_ok, keyboard_event_handler, LV_EVENT_CLICKED, NULL);
@@ -1239,7 +1239,7 @@ void UITabStatus::position_field_event_handler(lv_event_t *e) {
             
             lv_obj_t *lbl_cancel = lv_label_create(btn_cancel);
             lv_label_set_text(lbl_cancel, "CANCEL");
-            lv_obj_set_style_text_font(lbl_cancel, &lv_font_montserrat_18, 0);
+            lv_obj_set_style_text_font(lbl_cancel, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
             lv_obj_center(lbl_cancel);
             
             lv_obj_add_event_cb(btn_cancel, keyboard_event_handler, LV_EVENT_CLICKED, NULL);
@@ -1299,7 +1299,7 @@ void UITabStatus::showValidationError(const char* message) {
     // Message
     lv_obj_t *msg = lv_label_create(dialog);
     lv_label_set_text(msg, message);
-    lv_obj_set_style_text_font(msg, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(msg, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(msg, UITheme::TEXT_LIGHT, 0);
     lv_obj_align(msg, LV_ALIGN_CENTER, 0, 0);
     
@@ -1311,7 +1311,7 @@ void UITabStatus::showValidationError(const char* message) {
     
     lv_obj_t *btn_label = lv_label_create(btn);
     lv_label_set_text(btn_label, "OK");
-    lv_obj_set_style_text_font(btn_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(btn_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(btn_label);
     
     // Close dialog on button click
@@ -1462,7 +1462,7 @@ void UITabStatus::showWCSPopup() {
     
     // Create modal backdrop
     wcs_popup = lv_obj_create(lv_screen_active());
-    lv_obj_set_size(wcs_popup, ui_x(800), ui_y(480));
+    lv_obj_set_size(wcs_popup, SCREEN_WIDTH, SCREEN_HEIGHT);
     lv_obj_set_pos(wcs_popup, ui_x(0), ui_y(0));
     lv_obj_set_style_bg_color(wcs_popup, lv_color_hex(0x000000), 0);
     lv_obj_set_style_bg_opa(wcs_popup, LV_OPA_70, 0);
@@ -1482,7 +1482,7 @@ void UITabStatus::showWCSPopup() {
     // Title
     lv_obj_t *title = lv_label_create(wcs_popup_content);
     lv_label_set_text(title, "SELECT WORK COORDINATE SYSTEM");
-    lv_obj_set_style_text_font(title, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(title, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
     lv_obj_set_style_text_color(title, UITheme::TEXT_DISABLED, 0);
     lv_obj_set_pos(title, ui_x(0), ui_y(0));
     
@@ -1508,7 +1508,7 @@ void UITabStatus::showWCSPopup() {
         
         lv_obj_t *btn = lv_button_create(wcs_popup_content);
         lv_obj_set_size(btn, ui_x(325), ui_y(75));
-        lv_obj_set_pos(btn, x, y);
+        lv_obj_set_pos(btn, ui_x(x), ui_y(y));
         lv_obj_set_style_bg_color(btn, UITheme::BG_BUTTON, LV_PART_MAIN);
         lv_obj_set_style_pad_all(btn, 8, LV_PART_MAIN);
         
@@ -1534,7 +1534,7 @@ void UITabStatus::showWCSPopup() {
         if (wcs_custom_names[i][0] != '\0') {
             lv_obj_t *lbl_custom = lv_label_create(btn);
             lv_label_set_text(lbl_custom, wcs_custom_names[i]);
-            lv_obj_set_style_text_font(lbl_custom, &lv_font_montserrat_20, 0);
+            lv_obj_set_style_text_font(lbl_custom, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
             lv_obj_set_style_text_color(lbl_custom, UITheme::POS_WORK, 0);
             lv_label_set_long_mode(lbl_custom, LV_LABEL_LONG_DOT);
             lv_obj_set_width(lbl_custom, wcs_locked[i] ? 215 : 245);  // Leave room for lock icon if present
@@ -1572,7 +1572,7 @@ void UITabStatus::showWCSPopup() {
                  z_color & 0xFFFFFF, z_val);
         
         lv_label_set_text(lbl_coords, text);
-        lv_obj_set_style_text_font(lbl_coords, &lv_font_montserrat_16, 0);
+        lv_obj_set_style_text_font(lbl_coords, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
         lv_label_set_recolor(lbl_coords, true);
         lv_obj_align(lbl_coords, LV_ALIGN_BOTTOM_LEFT, 0, 0);
         
@@ -1593,7 +1593,7 @@ void UITabStatus::showWCSPopup() {
     
     lv_obj_t *lbl_set = lv_label_create(wcs_btn_set);
     lv_label_set_text(lbl_set, "Set");
-    lv_obj_set_style_text_font(lbl_set, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_set, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(lbl_set);
     
     lv_obj_add_event_cb(wcs_btn_set, onWCSSetClicked, LV_EVENT_CLICKED, nullptr);
@@ -1606,7 +1606,7 @@ void UITabStatus::showWCSPopup() {
     
     lv_obj_t *lbl_cancel = lv_label_create(wcs_btn_cancel);
     lv_label_set_text(lbl_cancel, "Cancel");
-    lv_obj_set_style_text_font(lbl_cancel, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_cancel, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(lbl_cancel);
     
     lv_obj_add_event_cb(wcs_btn_cancel, onWCSCancelClicked, LV_EVENT_CLICKED, nullptr);

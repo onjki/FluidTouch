@@ -3,6 +3,12 @@
 
 #include "config.h"
 
+// Select only fonts already enabled in lv_conf.h. Keep the original S3 face.
+template<class Font>
+constexpr const Font* ui_font(const Font* normal, const Font* large) {
+    return SCREEN_WIDTH > 800 ? large : normal;
+}
+
 // Tab layouts were drawn for the 800x480 CrowPanel. On that panel these are
 // identity. On the 1024x600 P4 panels they scale into the taller content area
 // (status bar and tab bar are outside tab coordinates).

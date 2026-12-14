@@ -558,7 +558,7 @@ static void rebuildJoystick() {
     if (current_axis_mode == MODE_XY) {
         // Create circular XY joystick (220x220, centered)
         xy_bg = lv_obj_create(xy_joystick_container);
-        lv_obj_set_size(xy_bg, ui_x(220), ui_y(220));
+        lv_obj_set_size(xy_bg, ui_y(220), ui_y(220));
         lv_obj_set_style_radius(xy_bg, LV_RADIUS_CIRCLE, 0);
         lv_obj_set_style_bg_color(xy_bg, UITheme::JOYSTICK_BG, 0);
         lv_obj_set_style_border_width(xy_bg, 2, 0);
@@ -582,7 +582,7 @@ static void rebuildJoystick() {
         
         // Draggable knob
         xy_knob = lv_obj_create(xy_bg);
-        lv_obj_set_size(xy_knob, ui_x(90), ui_y(90));
+        lv_obj_set_size(xy_knob, ui_y(90), ui_y(90));
         lv_obj_set_style_radius(xy_knob, LV_RADIUS_CIRCLE, 0);
         lv_obj_set_style_bg_color(xy_knob, UITheme::JOYSTICK_XY, 0);
         lv_obj_set_style_border_width(xy_knob, 3, 0);
@@ -618,7 +618,7 @@ static void rebuildJoystick() {
         
         // Draggable knob
         xy_knob = lv_obj_create(xy_bg);
-        lv_obj_set_size(xy_knob, ui_x(70), ui_y(70));
+        lv_obj_set_size(xy_knob, ui_y(70), ui_y(70));
         lv_obj_set_style_radius(xy_knob, 15, 0);
         lv_obj_set_style_bg_color(xy_knob, UITheme::AXIS_X, 0);
         lv_obj_set_style_border_width(xy_knob, 3, 0);
@@ -654,7 +654,7 @@ static void rebuildJoystick() {
         
         // Draggable knob
         xy_knob = lv_obj_create(xy_bg);
-        lv_obj_set_size(xy_knob, ui_x(70), ui_y(70));
+        lv_obj_set_size(xy_knob, ui_y(70), ui_y(70));
         lv_obj_set_style_radius(xy_knob, 15, 0);
         lv_obj_set_style_bg_color(xy_knob, UITheme::AXIS_Y, 0);
         lv_obj_set_style_border_width(xy_knob, 3, 0);
@@ -1183,7 +1183,7 @@ void UITabControlJoystick::create(lv_obj_t *parent) {
 
     // Draggable knob (70x70, purple, centered initially)
     z_knob = lv_obj_create(z_bg);
-    lv_obj_set_size(z_knob, ui_x(70), ui_y(70));
+    lv_obj_set_size(z_knob, ui_y(70), ui_y(70));
     lv_obj_set_style_radius(z_knob, 15, 0);
     lv_obj_set_style_bg_color(z_knob, UITheme::JOYSTICK_Z, 0);
     lv_obj_set_style_border_width(z_knob, 3, 0);
@@ -1231,7 +1231,7 @@ void UITabControlJoystick::create(lv_obj_t *parent) {
 
         // Draggable knob (70x70, orange for A-axis, centered initially)
         a_knob = lv_obj_create(a_bg);
-        lv_obj_set_size(a_knob, ui_x(70), ui_y(70));
+        lv_obj_set_size(a_knob, ui_y(70), ui_y(70));
         lv_obj_set_style_radius(a_knob, 15, 0);
         lv_obj_set_style_bg_color(a_knob, UITheme::AXIS_A, 0);  // Orange
         lv_obj_set_style_border_width(a_knob, 3, 0);

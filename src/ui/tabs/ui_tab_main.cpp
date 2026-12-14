@@ -70,7 +70,7 @@ void UITabMain::create(lv_obj_t *tab) {
     // (Machine state isn't repeated here - it's always in the status bar)
     lv_obj_t *wpos_header = lv_label_create(tab);
     lv_label_set_text(wpos_header, "WORK POSITION");
-    lv_obj_set_style_text_font(wpos_header, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(wpos_header, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(wpos_header, UITheme::TEXT_DISABLED, 0);
     lv_obj_set_pos(wpos_header, left_x, ui_y(8));
 
@@ -78,7 +78,7 @@ void UITabMain::create(lv_obj_t *tab) {
     // tab's "PRB" probe indicator
     lv_obj_t *limit_label = lv_label_create(tab);
     lv_label_set_text(limit_label, "LIMIT");
-    lv_obj_set_style_text_font(limit_label, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(limit_label, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(limit_label, UITheme::ACCENT_SECONDARY, 0);
     lv_obj_update_layout(limit_label);
     const int limit_label_x = left_x + left_w - lv_obj_get_width(limit_label);
@@ -86,7 +86,7 @@ void UITabMain::create(lv_obj_t *tab) {
 
     ind_limit_x = lv_obj_create(tab);
     lv_obj_set_size(ind_limit_x, ui_x(14), ui_y(14));
-    lv_obj_set_pos(ind_limit_x, limit_label_x - 20, ui_y(10));
+    lv_obj_set_pos(ind_limit_x, limit_label_x - ui_x(20), ui_y(10));
     lv_obj_set_style_radius(ind_limit_x, 7, 0);
     lv_obj_set_style_bg_color(ind_limit_x, UITheme::BG_BUTTON, 0);
     lv_obj_set_style_border_width(ind_limit_x, 1, 0);
@@ -129,7 +129,7 @@ void UITabMain::create(lv_obj_t *tab) {
 
     lv_obj_t *jog_label = lv_label_create(tab);
     lv_label_set_text(jog_label, "JOG STEP (mm)");
-    lv_obj_set_style_text_font(jog_label, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(jog_label, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(jog_label, UITheme::TEXT_DISABLED, 0);
     lv_obj_set_pos(jog_label, left_x, ui_y(100));
 
@@ -146,7 +146,7 @@ void UITabMain::create(lv_obj_t *tab) {
         char buf[16];
         snprintf(buf, sizeof(buf), "%g", step_values[i]);
         lv_label_set_text(lbl, buf);
-        lv_obj_set_style_text_font(lbl, &lv_font_montserrat_18, 0);
+        lv_obj_set_style_text_font(lbl, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
         lv_obj_center(lbl);
         lv_obj_add_event_cb(btn, onStepClicked, LV_EVENT_CLICKED, (void*)(intptr_t)i);
         step_buttons[i] = btn;
@@ -159,7 +159,7 @@ void UITabMain::create(lv_obj_t *tab) {
     lv_obj_set_style_bg_color(btn_minus, UITheme::AXIS_X, LV_PART_MAIN);
     lv_obj_t *lbl_minus = lv_label_create(btn_minus);
     lv_label_set_text(lbl_minus, LV_SYMBOL_LEFT " X-");
-    lv_obj_set_style_text_font(lbl_minus, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(lbl_minus, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
     lv_obj_center(lbl_minus);
     lv_obj_add_event_cb(btn_minus, onJogClicked, LV_EVENT_CLICKED, (void*)(intptr_t)-1);
 
@@ -169,14 +169,14 @@ void UITabMain::create(lv_obj_t *tab) {
     lv_obj_set_style_bg_color(btn_plus, UITheme::AXIS_X, LV_PART_MAIN);
     lv_obj_t *lbl_plus = lv_label_create(btn_plus);
     lv_label_set_text(lbl_plus, "X+ " LV_SYMBOL_RIGHT);
-    lv_obj_set_style_text_font(lbl_plus, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(lbl_plus, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
     lv_obj_center(lbl_plus);
     lv_obj_add_event_cb(btn_plus, onJogClicked, LV_EVENT_CLICKED, (void*)(intptr_t)1);
 
     // ========== LEFT: MESSAGE (same label + box styling as the Status tab) ==========
     lv_obj_t *message_header = lv_label_create(tab);
     lv_label_set_text(message_header, "MESSAGE");
-    lv_obj_set_style_text_font(message_header, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(message_header, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(message_header, UITheme::TEXT_DISABLED, 0);
     lv_obj_set_pos(message_header, left_x, ui_y(178));
 
@@ -184,7 +184,7 @@ void UITabMain::create(lv_obj_t *tab) {
     lv_label_set_text(lbl_message, "No messages.");
     lv_obj_set_size(lbl_message, left_w, ui_y(74));
     lv_label_set_long_mode(lbl_message, LV_LABEL_LONG_WRAP);
-    lv_obj_set_style_text_font(lbl_message, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_message, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(lbl_message, UITheme::TEXT_LIGHT, 0);
     lv_obj_set_style_bg_color(lbl_message, UITheme::BG_MEDIUM, 0);
     lv_obj_set_style_bg_opa(lbl_message, LV_OPA_COVER, 0);
@@ -197,17 +197,17 @@ void UITabMain::create(lv_obj_t *tab) {
     // ========== RIGHT: SAVED POSITIONS ==========
     lv_obj_t *saved_label = lv_label_create(tab);
     lv_label_set_text(saved_label, "SAVED POSITIONS");
-    lv_obj_set_style_text_font(saved_label, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(saved_label, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(saved_label, UITheme::TEXT_DISABLED, 0);
     lv_obj_set_pos(saved_label, right_x, ui_y(18));
 
     lv_obj_t *btn_save = lv_button_create(tab);
     lv_obj_set_size(btn_save, ui_x(110), ui_y(40));
-    lv_obj_set_pos(btn_save, right_x + right_w - 110, ui_y(8));
+    lv_obj_set_pos(btn_save, right_x + right_w - ui_x(110), ui_y(8));
     lv_obj_set_style_bg_color(btn_save, UITheme::BTN_PLAY, LV_PART_MAIN);
     lv_obj_t *lbl_save = lv_label_create(btn_save);
     lv_label_set_text(lbl_save, LV_SYMBOL_PLUS " Save");
-    lv_obj_set_style_text_font(lbl_save, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_save, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(lbl_save);
     lv_obj_add_event_cb(btn_save, onSaveClicked, LV_EVENT_CLICKED, nullptr);
 
@@ -218,10 +218,10 @@ void UITabMain::create(lv_obj_t *tab) {
     for (int i = 0; i < MAX_SAVED; i++) {
         lv_obj_t *btn = lv_button_create(tab);
         lv_obj_set_size(btn, slot_w, slot_h);
-        lv_obj_set_pos(btn, right_x + (i % 2) * (slot_w + slot_gap), 58 + (i / 2) * (slot_h + slot_gap));
+        lv_obj_set_pos(btn, right_x + (i % 2) * (slot_w + slot_gap), ui_y(58) + (i / 2) * (slot_h + slot_gap));
         lv_obj_set_style_bg_color(btn, UITheme::BG_BUTTON, LV_PART_MAIN);
         lv_obj_t *lbl = lv_label_create(btn);
-        lv_obj_set_style_text_font(lbl, &lv_font_montserrat_20, 0);
+        lv_obj_set_style_text_font(lbl, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
         lv_obj_set_style_text_color(lbl, UITheme::AXIS_X, 0);
         lv_obj_center(lbl);
         // SHORT_CLICKED (not CLICKED) so a long press to delete doesn't also go there
@@ -233,7 +233,7 @@ void UITabMain::create(lv_obj_t *tab) {
     lbl_saved_hint = lv_label_create(tab);
     lv_label_set_text(lbl_saved_hint, "Jog or go to a position, then\ntap Save to add it here.\n\n"
                                       "Tap a saved position to go\nthere, long-press to delete it.");
-    lv_obj_set_style_text_font(lbl_saved_hint, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(lbl_saved_hint, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(lbl_saved_hint, UITheme::TEXT_DISABLED, 0);
     lv_obj_set_pos(lbl_saved_hint, right_x, ui_y(70));
 
@@ -262,7 +262,7 @@ void UITabMain::create(lv_obj_t *tab) {
         lv_obj_set_style_bg_color(btn, actions[i].color, LV_PART_MAIN);
         lv_obj_t *lbl = lv_label_create(btn);
         lv_label_set_text(lbl, actions[i].text);
-        lv_obj_set_style_text_font(lbl, &lv_font_montserrat_20, 0);
+        lv_obj_set_style_text_font(lbl, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
         lv_obj_center(lbl);
         lv_obj_add_event_cb(btn, actions[i].cb, LV_EVENT_CLICKED, nullptr);
         if (actions[i].store) *actions[i].store = btn;
@@ -465,7 +465,7 @@ void UITabMain::showDeleteDialog(int index) {
     char buf[64];
     snprintf(buf, sizeof(buf), "Delete saved position\nX %.3f?", saved_positions[index]);
     lv_label_set_text(msg, buf);
-    lv_obj_set_style_text_font(msg, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(msg, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
     lv_obj_set_style_text_color(msg, UITheme::TEXT_LIGHT, 0);
     lv_obj_set_style_text_align(msg, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(msg, LV_ALIGN_TOP_MID, 0, 10);
@@ -476,7 +476,7 @@ void UITabMain::showDeleteDialog(int index) {
     lv_obj_set_style_bg_color(btn_delete, UITheme::BTN_ESTOP, LV_PART_MAIN);
     lv_obj_t *lbl_delete = lv_label_create(btn_delete);
     lv_label_set_text(lbl_delete, LV_SYMBOL_TRASH " Delete");
-    lv_obj_set_style_text_font(lbl_delete, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_delete, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(lbl_delete);
     lv_obj_add_event_cb(btn_delete, [](lv_event_t *e) {
         int i = pending_delete_index;
@@ -496,7 +496,7 @@ void UITabMain::showDeleteDialog(int index) {
     lv_obj_set_style_bg_color(btn_cancel, UITheme::BG_BUTTON, LV_PART_MAIN);
     lv_obj_t *lbl_cancel = lv_label_create(btn_cancel);
     lv_label_set_text(lbl_cancel, LV_SYMBOL_CLOSE " Cancel");
-    lv_obj_set_style_text_font(lbl_cancel, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_cancel, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(lbl_cancel);
     lv_obj_add_event_cb(btn_cancel, [](lv_event_t *e) {
         pending_delete_index = -1;
@@ -617,9 +617,9 @@ void UITabMain::position_field_event_handler(lv_event_t *e) {
             lv_obj_clear_flag(keyboard, LV_OBJ_FLAG_CLICK_FOCUSABLE);
 
             const char* num_labels[] = {"7", "8", "9", "4", "5", "6", "1", "2", "3", ".", "0", "-"};
-            int btn_width = 97;
-            int btn_height = 48;
-            int gap = 5;
+            const int btn_width = ui_x(97);
+            const int btn_height = ui_y(48);
+            const int gap = ui_y(5);
 
             for (int i = 0; i < 12; i++) {
                 int row = i / 3;
@@ -654,7 +654,7 @@ void UITabMain::position_field_event_handler(lv_event_t *e) {
 
             lv_obj_t *lbl_clear = lv_label_create(btn_clear);
             lv_label_set_text(lbl_clear, "CLEAR");
-            lv_obj_set_style_text_font(lbl_clear, &lv_font_montserrat_18, 0);
+            lv_obj_set_style_text_font(lbl_clear, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
             lv_obj_center(lbl_clear);
 
             lv_obj_add_event_cb(btn_clear, [](lv_event_t *e) {
@@ -688,7 +688,7 @@ void UITabMain::position_field_event_handler(lv_event_t *e) {
 
             lv_obj_t *lbl_ok = lv_label_create(btn_ok);
             lv_label_set_text(lbl_ok, "OK");
-            lv_obj_set_style_text_font(lbl_ok, &lv_font_montserrat_18, 0);
+            lv_obj_set_style_text_font(lbl_ok, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
             lv_obj_center(lbl_ok);
 
             lv_obj_add_event_cb(btn_ok, keyboard_event_handler, LV_EVENT_CLICKED, NULL);
@@ -702,7 +702,7 @@ void UITabMain::position_field_event_handler(lv_event_t *e) {
 
             lv_obj_t *lbl_cancel = lv_label_create(btn_cancel);
             lv_label_set_text(lbl_cancel, "CANCEL");
-            lv_obj_set_style_text_font(lbl_cancel, &lv_font_montserrat_18, 0);
+            lv_obj_set_style_text_font(lbl_cancel, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
             lv_obj_center(lbl_cancel);
 
             lv_obj_add_event_cb(btn_cancel, keyboard_event_handler, LV_EVENT_CLICKED, NULL);
@@ -745,7 +745,7 @@ void UITabMain::showValidationError(const char* message) {
 
     lv_obj_t *msg = lv_label_create(dialog);
     lv_label_set_text(msg, message);
-    lv_obj_set_style_text_font(msg, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(msg, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(msg, UITheme::TEXT_LIGHT, 0);
     lv_obj_align(msg, LV_ALIGN_CENTER, 0, 0);
 
@@ -756,7 +756,7 @@ void UITabMain::showValidationError(const char* message) {
 
     lv_obj_t *btn_label = lv_label_create(btn);
     lv_label_set_text(btn_label, "OK");
-    lv_obj_set_style_text_font(btn_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(btn_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(btn_label);
 
     lv_obj_add_event_cb(btn, [](lv_event_t *e) {

@@ -452,42 +452,42 @@ void UICommon::createStatusBar() {
     // Work Position - Line 1
     lv_obj_t *lbl_wpos_label = lv_label_create(status_bar);
     lv_label_set_text(lbl_wpos_label, "WPos:");
-    lv_obj_set_style_text_font(lbl_wpos_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_wpos_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(lbl_wpos_label, UITheme::ACCENT_SECONDARY, 0);  // Teal
     lv_obj_set_style_text_align(lbl_wpos_label, LV_TEXT_ALIGN_RIGHT, 0);
-    lv_obj_set_width(lbl_wpos_label, 60);  // Fixed width for right alignment
+    lv_obj_set_width(lbl_wpos_label, ui_x(60));  // Fixed width for right alignment
     lv_obj_set_pos(lbl_wpos_label, ui_x(200), ui_y(3));  // Top line
 
     // X, Y and Z labels are only created when their axis is enabled for this
     // machine (reduced-axis machines, e.g. a miter saw fence, disable some).
     // Remaining enabled axes shift left to fill the gap rather than leaving
     // blank space where a disabled axis would have been.
-    int wpos_x_cursor = 270;
+    int wpos_x_cursor = ui_x(270);
     if (isXAxisEnabled()) {
         lbl_wpos_x = lv_label_create(status_bar);
         lv_label_set_text(lbl_wpos_x, "X ----.---");
-        lv_obj_set_style_text_font(lbl_wpos_x, &lv_font_montserrat_18, 0);
+        lv_obj_set_style_text_font(lbl_wpos_x, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
         lv_obj_set_style_text_color(lbl_wpos_x, UITheme::AXIS_X, 0);
         lv_obj_set_pos(lbl_wpos_x, wpos_x_cursor, ui_y(3));
-        wpos_x_cursor += 110;
+        wpos_x_cursor += ui_x(110);
     }
 
     if (isYAxisEnabled()) {
         lbl_wpos_y = lv_label_create(status_bar);
         lv_label_set_text(lbl_wpos_y, "Y ----.---");
-        lv_obj_set_style_text_font(lbl_wpos_y, &lv_font_montserrat_18, 0);
+        lv_obj_set_style_text_font(lbl_wpos_y, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
         lv_obj_set_style_text_color(lbl_wpos_y, UITheme::AXIS_Y, 0);
         lv_obj_set_pos(lbl_wpos_y, wpos_x_cursor, ui_y(3));
-        wpos_x_cursor += 110;
+        wpos_x_cursor += ui_x(110);
     }
 
     if (isZAxisEnabled()) {
         lbl_wpos_z = lv_label_create(status_bar);
         lv_label_set_text(lbl_wpos_z, "Z ----.---");
-        lv_obj_set_style_text_font(lbl_wpos_z, &lv_font_montserrat_18, 0);
+        lv_obj_set_style_text_font(lbl_wpos_z, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
         lv_obj_set_style_text_color(lbl_wpos_z, UITheme::AXIS_Z, 0);
         lv_obj_set_pos(lbl_wpos_z, wpos_x_cursor, ui_y(3));
-        wpos_x_cursor += 110;
+        wpos_x_cursor += ui_x(110);
     }
 
     // A-axis position label (conditionally shown when A-axis is enabled)
@@ -496,7 +496,7 @@ void UICommon::createStatusBar() {
         Serial.println("[StatusBar] Creating A-axis label");
         lbl_wpos_a = lv_label_create(status_bar);
         lv_label_set_text(lbl_wpos_a, "A ----.---");
-        lv_obj_set_style_text_font(lbl_wpos_a, &lv_font_montserrat_18, 0);
+        lv_obj_set_style_text_font(lbl_wpos_a, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
         lv_obj_set_style_text_color(lbl_wpos_a, UITheme::AXIS_A, 0);
         lv_obj_set_pos(lbl_wpos_a, ui_x(270), ui_y(27));  // Line 2, where MPos X would be
     }
@@ -506,38 +506,38 @@ void UICommon::createStatusBar() {
     if (!isAAxisEnabled()) {
         lbl_mpos_label = lv_label_create(status_bar);
         lv_label_set_text(lbl_mpos_label, "MPos:");
-        lv_obj_set_style_text_font(lbl_mpos_label, &lv_font_montserrat_18, 0);
+        lv_obj_set_style_text_font(lbl_mpos_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
         lv_obj_set_style_text_color(lbl_mpos_label, UITheme::POS_MACHINE, 0);  // Cyan - secondary data
         lv_obj_set_style_text_align(lbl_mpos_label, LV_TEXT_ALIGN_RIGHT, 0);
-        lv_obj_set_width(lbl_mpos_label, 60);  // Fixed width for right alignment
+        lv_obj_set_width(lbl_mpos_label, ui_x(60));  // Fixed width for right alignment
         lv_obj_set_pos(lbl_mpos_label, ui_x(200), ui_y(27));  // Bottom line, aligned with WiFi name
 
-        int mpos_x_cursor = 270;
+        int mpos_x_cursor = ui_x(270);
         if (isXAxisEnabled()) {
             lbl_mpos_x = lv_label_create(status_bar);
             lv_label_set_text(lbl_mpos_x, "X ----.---");
-            lv_obj_set_style_text_font(lbl_mpos_x, &lv_font_montserrat_18, 0);
+            lv_obj_set_style_text_font(lbl_mpos_x, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
             lv_obj_set_style_text_color(lbl_mpos_x, UITheme::AXIS_X, 0);
             lv_obj_set_pos(lbl_mpos_x, mpos_x_cursor, ui_y(27));
-            mpos_x_cursor += 110;
+            mpos_x_cursor += ui_x(110);
         }
 
         if (isYAxisEnabled()) {
             lbl_mpos_y = lv_label_create(status_bar);
             lv_label_set_text(lbl_mpos_y, "Y ----.---");
-            lv_obj_set_style_text_font(lbl_mpos_y, &lv_font_montserrat_18, 0);
+            lv_obj_set_style_text_font(lbl_mpos_y, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
             lv_obj_set_style_text_color(lbl_mpos_y, UITheme::AXIS_Y, 0);
             lv_obj_set_pos(lbl_mpos_y, mpos_x_cursor, ui_y(27));
-            mpos_x_cursor += 110;
+            mpos_x_cursor += ui_x(110);
         }
 
         if (isZAxisEnabled()) {
             lbl_mpos_z = lv_label_create(status_bar);
             lv_label_set_text(lbl_mpos_z, "Z ----.---");
-            lv_obj_set_style_text_font(lbl_mpos_z, &lv_font_montserrat_18, 0);
+            lv_obj_set_style_text_font(lbl_mpos_z, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
             lv_obj_set_style_text_color(lbl_mpos_z, UITheme::AXIS_Z, 0);
             lv_obj_set_pos(lbl_mpos_z, mpos_x_cursor, ui_y(27));
-            mpos_x_cursor += 110;
+            mpos_x_cursor += ui_x(110);
         }
 
         Serial.println("[StatusBar] Created MPos labels (A-axis disabled)");
@@ -558,11 +558,11 @@ void UICommon::createStatusBar() {
     // Filename label
     lbl_filename = lv_label_create(lbl_file_progress_container);
     lv_label_set_text(lbl_filename, "filename.gcode");
-    lv_obj_set_style_text_font(lbl_filename, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_font(lbl_filename, ui_font(&lv_font_montserrat_14, &lv_font_montserrat_16), 0);
     lv_obj_set_style_text_color(lbl_filename, UITheme::TEXT_LIGHT, 0);
     lv_obj_set_pos(lbl_filename, ui_x(0), ui_y(0));
     lv_label_set_long_mode(lbl_filename, LV_LABEL_LONG_DOT);
-    lv_obj_set_width(lbl_filename, 350);  // Truncate long filenames
+    lv_obj_set_width(lbl_filename, ui_x(350));  // Truncate long filenames
     
     // Progress bar (expanded 80px wider: 250→330, 2px taller: 13→15, black background)
     bar_progress = lv_bar_create(lbl_file_progress_container);
@@ -575,49 +575,49 @@ void UICommon::createStatusBar() {
     // Percentage label (next to progress bar)
     lbl_percent = lv_label_create(lbl_file_progress_container);
     lv_label_set_text(lbl_percent, "0.0%");
-    lv_obj_set_style_text_font(lbl_percent, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_font(lbl_percent, ui_font(&lv_font_montserrat_14, &lv_font_montserrat_16), 0);
     lv_obj_set_style_text_color(lbl_percent, UITheme::UI_SUCCESS, 0);
     lv_obj_set_pos(lbl_percent, ui_x(305), ui_y(20));
     
     // Elapsed time - split into label, value, unit (moved 85px right for 5px more space)
     lv_obj_t *elapsed_label = lv_label_create(lbl_file_progress_container);
     lv_label_set_text(elapsed_label, "Elapsed");
-    lv_obj_set_style_text_font(elapsed_label, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_font(elapsed_label, ui_font(&lv_font_montserrat_14, &lv_font_montserrat_16), 0);
     lv_obj_set_style_text_color(elapsed_label, UITheme::UI_INFO, 0);  // Colored label
     lv_obj_set_style_text_align(elapsed_label, LV_TEXT_ALIGN_RIGHT, 0);
     lv_obj_set_pos(elapsed_label, ui_x(355), ui_y(2));  // 5px more space (390→385)
-    lv_obj_set_width(elapsed_label, 75);  // 5px wider (60→65)
+    lv_obj_set_width(elapsed_label, ui_x(75));  // 5px wider (60→65)
     
     lbl_elapsed_time = lv_label_create(lbl_file_progress_container);
     lv_label_set_text(lbl_elapsed_time, "00:00");
-    lv_obj_set_style_text_font(lbl_elapsed_time, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_font(lbl_elapsed_time, ui_font(&lv_font_montserrat_14, &lv_font_montserrat_16), 0);
     lv_obj_set_style_text_color(lbl_elapsed_time, UITheme::TEXT_LIGHT, 0);  // White value
     lv_obj_set_pos(lbl_elapsed_time, ui_x(435), ui_y(2));
     
     lbl_elapsed_unit = lv_label_create(lbl_file_progress_container);
     lv_label_set_text(lbl_elapsed_unit, "min:sec");  // Changed from mm:ss
-    lv_obj_set_style_text_font(lbl_elapsed_unit, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_font(lbl_elapsed_unit, ui_font(&lv_font_montserrat_14, &lv_font_montserrat_16), 0);
     lv_obj_set_style_text_color(lbl_elapsed_unit, UITheme::TEXT_DISABLED, 0);
     lv_obj_set_pos(lbl_elapsed_unit, ui_x(480), ui_y(2));
     
     // Estimated time - split into label, value, unit
     lv_obj_t *estimated_label = lv_label_create(lbl_file_progress_container);
     lv_label_set_text(estimated_label, "Estimated");
-    lv_obj_set_style_text_font(estimated_label, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_font(estimated_label, ui_font(&lv_font_montserrat_14, &lv_font_montserrat_16), 0);
     lv_obj_set_style_text_color(estimated_label, UITheme::UI_WARNING, 0);  // Colored label
     lv_obj_set_style_text_align(estimated_label, LV_TEXT_ALIGN_RIGHT, 0);
     lv_obj_set_pos(estimated_label, ui_x(355), ui_y(21));  // 5px more space (390→385)
-    lv_obj_set_width(estimated_label, 75);  // 5px wider (60→65)
+    lv_obj_set_width(estimated_label, ui_x(75));  // 5px wider (60→65)
     
     lbl_estimated_time = lv_label_create(lbl_file_progress_container);
     lv_label_set_text(lbl_estimated_time, "00:00");
-    lv_obj_set_style_text_font(lbl_estimated_time, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_font(lbl_estimated_time, ui_font(&lv_font_montserrat_14, &lv_font_montserrat_16), 0);
     lv_obj_set_style_text_color(lbl_estimated_time, UITheme::TEXT_LIGHT, 0);  // White value
     lv_obj_set_pos(lbl_estimated_time, ui_x(435), ui_y(21));
     
     lbl_estimated_unit = lv_label_create(lbl_file_progress_container);
     lv_label_set_text(lbl_estimated_unit, "min:sec");  // Changed from mm:ss
-    lv_obj_set_style_text_font(lbl_estimated_unit, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_font(lbl_estimated_unit, ui_font(&lv_font_montserrat_14, &lv_font_montserrat_16), 0);
     lv_obj_set_style_text_color(lbl_estimated_unit, UITheme::TEXT_DISABLED, 0);
     lv_obj_set_pos(lbl_estimated_unit, ui_x(480), ui_y(22));
 
@@ -631,20 +631,20 @@ void UICommon::createStatusBar() {
         // Symbol (will be colored based on connection status)
         lbl_machine_symbol = lv_label_create(status_bar);
         lv_label_set_text(lbl_machine_symbol, symbol);
-        lv_obj_set_style_text_font(lbl_machine_symbol, &lv_font_montserrat_18, 0);
+        lv_obj_set_style_text_font(lbl_machine_symbol, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
         lv_obj_set_style_text_color(lbl_machine_symbol, UITheme::STATE_ALARM, 0);  // Start red
         lv_obj_align(lbl_machine_symbol, LV_ALIGN_TOP_RIGHT, -5, 3);
         
         // Machine name
         lbl_machine_name = lv_label_create(status_bar);
         lv_label_set_text(lbl_machine_name, selected_machine.name);
-        lv_obj_set_style_text_font(lbl_machine_name, &lv_font_montserrat_18, 0);
+        lv_obj_set_style_text_font(lbl_machine_name, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
         lv_obj_set_style_text_color(lbl_machine_name, UITheme::ACCENT_PRIMARY, 0);
         lv_obj_align_to(lbl_machine_name, lbl_machine_symbol, LV_ALIGN_OUT_LEFT_MID, -5, 0);
     } else {
         lbl_modal_states = lv_label_create(status_bar);
         lv_label_set_text(lbl_modal_states, "No Machine");
-        lv_obj_set_style_text_font(lbl_modal_states, &lv_font_montserrat_18, 0);
+        lv_obj_set_style_text_font(lbl_modal_states, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
         lv_obj_set_style_text_color(lbl_modal_states, UITheme::ACCENT_PRIMARY, 0);
         lv_obj_align(lbl_modal_states, LV_ALIGN_TOP_RIGHT, -5, 3);
     }
@@ -673,16 +673,16 @@ void UICommon::createStatusBar() {
     
     lbl_wifi_name = lv_label_create(status_bar);
     lv_label_set_text(lbl_wifi_name, wifi_ssid.c_str());
-    lv_obj_set_style_text_font(lbl_wifi_name, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_wifi_name, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(lbl_wifi_name, UITheme::UI_INFO, 0);
     lv_obj_set_style_text_align(lbl_wifi_name, LV_TEXT_ALIGN_RIGHT, 0);
-    lv_obj_set_width(lbl_wifi_name, 180);
+    lv_obj_set_width(lbl_wifi_name, ui_x(180));
     lv_obj_align(lbl_wifi_name, LV_ALIGN_BOTTOM_RIGHT, -32, -3);
     
     // WiFi/serial symbol
     lbl_wifi_symbol = lv_label_create(status_bar);
     lv_label_set_text(lbl_wifi_symbol, is_serial ? LV_SYMBOL_USB : LV_SYMBOL_WIFI);
-    lv_obj_set_style_text_font(lbl_wifi_symbol, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_wifi_symbol, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     // Serial (UART / USB CDC): always green (connection is physical, not network-dependent)
     // Wireless: green if connected, red if not (ESP-NOW starts red until the link is up)
     lv_obj_set_style_text_color(lbl_wifi_symbol,
@@ -859,7 +859,7 @@ void UICommon::showMachineSelectConfirmDialog() {
     // Title (positioned near top)
     lv_obj_t *title = lv_label_create(content);
     lv_label_set_text(title, LV_SYMBOL_SETTINGS " System Options");
-    lv_obj_set_style_text_font(title, &lv_font_montserrat_22, 0);
+    lv_obj_set_style_text_font(title, ui_font(&lv_font_montserrat_22, &lv_font_montserrat_26), 0);
     lv_obj_set_style_text_color(title, UITheme::ACCENT_PRIMARY, 0);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 0);
     
@@ -873,7 +873,7 @@ void UICommon::showMachineSelectConfirmDialog() {
     } else {
         lv_label_set_text(msg_label, "Reconnect to refresh the connection,\nor restart to change machines.");
     }
-    lv_obj_set_style_text_font(msg_label, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(msg_label, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(msg_label, UITheme::TEXT_LIGHT, 0);
     lv_obj_set_style_text_align(msg_label, LV_TEXT_ALIGN_CENTER, 0);
     lv_label_set_long_mode(msg_label, LV_LABEL_LONG_WRAP);
@@ -903,7 +903,7 @@ void UICommon::showMachineSelectConfirmDialog() {
 
     lv_obj_t *reconnect_label = lv_label_create(reconnect_btn);
     lv_label_set_text(reconnect_label, LV_SYMBOL_LOOP " Reconnect");
-    lv_obj_set_style_text_font(reconnect_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(reconnect_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(reconnect_label);
 
     // Restart button
@@ -914,7 +914,7 @@ void UICommon::showMachineSelectConfirmDialog() {
     
     lv_obj_t *restart_label = lv_label_create(restart_btn);
     lv_label_set_text(restart_label, LV_SYMBOL_REFRESH " Restart");
-    lv_obj_set_style_text_font(restart_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(restart_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(restart_label);
     
     // Power off button (only show if power management is enabled)
@@ -926,7 +926,7 @@ void UICommon::showMachineSelectConfirmDialog() {
         
         lv_obj_t *poweroff_label = lv_label_create(poweroff_btn);
         lv_label_set_text(poweroff_label, LV_SYMBOL_POWER " Power Off");
-        lv_obj_set_style_text_font(poweroff_label, &lv_font_montserrat_18, 0);
+        lv_obj_set_style_text_font(poweroff_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
         lv_obj_center(poweroff_label);
     }
     
@@ -938,7 +938,7 @@ void UICommon::showMachineSelectConfirmDialog() {
     
     lv_obj_t *cancel_label = lv_label_create(cancel_btn);
     lv_label_set_text(cancel_label, "Cancel");
-    lv_obj_set_style_text_font(cancel_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(cancel_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(cancel_label);
 }
 
@@ -973,7 +973,7 @@ void UICommon::showPowerOffConfirmDialog() {
     // Message
     lv_obj_t *msg_label = lv_label_create(content);
     lv_label_set_text(msg_label, "Power off the controller?\nPress reset button to wake.");
-    lv_obj_set_style_text_font(msg_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(msg_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(msg_label, UITheme::TEXT_LIGHT, 0);
     lv_obj_set_style_text_align(msg_label, LV_TEXT_ALIGN_CENTER, 0);
     
@@ -1000,7 +1000,7 @@ void UICommon::showPowerOffConfirmDialog() {
     
     lv_obj_t *poweroff_label = lv_label_create(poweroff_btn);
     lv_label_set_text(poweroff_label, LV_SYMBOL_POWER " Power Off");
-    lv_obj_set_style_text_font(poweroff_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(poweroff_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(poweroff_label);
     
     // Cancel button
@@ -1014,7 +1014,7 @@ void UICommon::showPowerOffConfirmDialog() {
     
     lv_obj_t *cancel_label = lv_label_create(cancel_btn);
     lv_label_set_text(cancel_label, "Cancel");
-    lv_obj_set_style_text_font(cancel_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(cancel_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(cancel_label);
 }
 
@@ -1058,7 +1058,7 @@ void UICommon::showConnectingPopup(const char *machine_name, const char *ssid) {
     
     lv_obj_t *conn_label = lv_label_create(content);
     lv_label_set_text(conn_label, conn_text);
-    lv_obj_set_style_text_font(conn_label, &lv_font_montserrat_22, 0);
+    lv_obj_set_style_text_font(conn_label, ui_font(&lv_font_montserrat_22, &lv_font_montserrat_26), 0);
     lv_obj_set_style_text_color(conn_label, UITheme::TEXT_LIGHT, 0);
     
     Serial.printf("UICommon: %s\n", conn_text);
@@ -1202,14 +1202,14 @@ void UICommon::showConnectionErrorDialog(const char *title, const char *message)
     char title_text[128];
     snprintf(title_text, sizeof(title_text), LV_SYMBOL_WARNING " %s", title);
     lv_label_set_text(title_label, title_text);
-    lv_obj_set_style_text_font(title_label, &lv_font_montserrat_22, 0);
+    lv_obj_set_style_text_font(title_label, ui_font(&lv_font_montserrat_22, &lv_font_montserrat_26), 0);
     lv_obj_set_style_text_color(title_label, UITheme::STATE_ALARM, 0);
     lv_obj_align(title_label, LV_ALIGN_TOP_MID, 0, 0);
     
     // Error message (centered vertically in available space)
     lv_obj_t *msg_label = lv_label_create(content);
     lv_label_set_text(msg_label, message);
-    lv_obj_set_style_text_font(msg_label, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(msg_label, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(msg_label, UITheme::TEXT_LIGHT, 0);
     lv_label_set_long_mode(msg_label, LV_LABEL_LONG_WRAP);
     lv_obj_set_width(msg_label, 560);
@@ -1236,7 +1236,7 @@ void UICommon::showConnectionErrorDialog(const char *title, const char *message)
     
     lv_obj_t *connect_label = lv_label_create(connect_btn);
     lv_label_set_text(connect_label, LV_SYMBOL_REFRESH " Connect");
-    lv_obj_set_style_text_font(connect_label, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(connect_label, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_center(connect_label);
     
     // Restart button (center)
@@ -1247,7 +1247,7 @@ void UICommon::showConnectionErrorDialog(const char *title, const char *message)
     
     lv_obj_t *restart_label = lv_label_create(restart_btn);
     lv_label_set_text(restart_label, LV_SYMBOL_POWER " Restart");
-    lv_obj_set_style_text_font(restart_label, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(restart_label, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_center(restart_label);
     
     // Close button (right)
@@ -1258,7 +1258,7 @@ void UICommon::showConnectionErrorDialog(const char *title, const char *message)
     
     lv_obj_t *close_label = lv_label_create(close_btn);
     lv_label_set_text(close_label, "Close");
-    lv_obj_set_style_text_font(close_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(close_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(close_label);
     
     Serial.printf("UICommon: Connection error dialog shown - %s: %s\n", title, message);
@@ -1411,7 +1411,7 @@ void UICommon::showHoldPopup(const char *message) {
     
     lv_obj_t *resume_label = lv_label_create(resume_btn);
     lv_label_set_text(resume_label, LV_SYMBOL_PLAY " Resume");
-    lv_obj_set_style_text_font(resume_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(resume_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(resume_label);
     
     // Close button
@@ -1425,7 +1425,7 @@ void UICommon::showHoldPopup(const char *message) {
     
     lv_obj_t *close_label = lv_label_create(close_btn);
     lv_label_set_text(close_label, LV_SYMBOL_CLOSE " Close");
-    lv_obj_set_style_text_font(close_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(close_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(close_label);
     
     Serial.println("UICommon: HOLD popup shown");
@@ -1506,7 +1506,7 @@ void UICommon::showAlarmPopup(const char *message) {
     
     lv_obj_t *clear_label = lv_label_create(clear_btn);
     lv_label_set_text(clear_label, LV_SYMBOL_REFRESH " Clear Alarm");
-    lv_obj_set_style_text_font(clear_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(clear_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(clear_label);
     
     // Close button
@@ -1520,7 +1520,7 @@ void UICommon::showAlarmPopup(const char *message) {
     
     lv_obj_t *close_label = lv_label_create(close_btn);
     lv_label_set_text(close_label, LV_SYMBOL_CLOSE " Close");
-    lv_obj_set_style_text_font(close_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(close_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(close_label);
     
     Serial.println("UICommon: ALARM popup shown");
@@ -1709,7 +1709,7 @@ void UICommon::showWCSLockDialog(const char *wcs_code, const char *wcs_name, voi
     // Warning message with centered text and more spacing from title
     lv_obj_t *message = lv_label_create(dialog);
     lv_label_set_text(message, "Modifying this position may affect fixtures or setups.\n\nAre you sure you want to continue?");
-    lv_obj_set_style_text_font(message, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(message, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(message, UITheme::TEXT_LIGHT, 0);
     lv_obj_set_style_text_align(message, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_width(message, 560);
@@ -1724,7 +1724,7 @@ void UICommon::showWCSLockDialog(const char *wcs_code, const char *wcs_name, voi
     
     lv_obj_t *lbl_cancel = lv_label_create(btn_cancel);
     lv_label_set_text(lbl_cancel, "Cancel");
-    lv_obj_set_style_text_font(lbl_cancel, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_cancel, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(lbl_cancel);
     
     // Close on Cancel
@@ -1741,7 +1741,7 @@ void UICommon::showWCSLockDialog(const char *wcs_code, const char *wcs_name, voi
     
     lv_obj_t *lbl_continue = lv_label_create(btn_continue);
     lv_label_set_text(lbl_continue, LV_SYMBOL_WARNING " Continue");
-    lv_obj_set_style_text_font(lbl_continue, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_continue, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(lbl_continue);
     
     // Store callback and backdrop in user data

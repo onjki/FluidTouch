@@ -1,3 +1,4 @@
+#include "ui/ui_scale.h"
 #include "ui/tabs/settings/ui_tab_settings_wcs.h"
 #include "ui/ui_theme.h"
 #include "ui/wcs_config.h"
@@ -23,9 +24,9 @@ static void textarea_focused_event_handler(lv_event_t *e) {
 void UITabSettingsWCS::showKeyboard(lv_obj_t *ta) {
     if (!keyboard) {
         keyboard = lv_keyboard_create(lv_scr_act());
-        lv_obj_set_size(keyboard, SCREEN_WIDTH, 220);
+        lv_obj_set_size(keyboard, SCREEN_WIDTH, ui_y(220));
         lv_obj_align(keyboard, LV_ALIGN_BOTTOM_MID, 0, 0);
-        lv_obj_set_style_text_font(keyboard, &lv_font_montserrat_20, 0);
+        lv_obj_set_style_text_font(keyboard, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
         lv_keyboard_set_mode(keyboard, LV_KEYBOARD_MODE_TEXT_LOWER);
         lv_obj_add_event_cb(keyboard, [](lv_event_t *e) { UITabSettingsWCS::hideKeyboard(); }, LV_EVENT_READY, nullptr);
         lv_obj_add_event_cb(keyboard, [](lv_event_t *e) { UITabSettingsWCS::hideKeyboard(); }, LV_EVENT_CANCEL, nullptr);
@@ -143,9 +144,9 @@ void UITabSettingsWCS::create(lv_obj_t *parent) {
     // Title with 20px top margin
     lv_obj_t *title = lv_label_create(parent);
     lv_label_set_text(title, "WORK COORDINATE SYSTEMS");
-    lv_obj_set_style_text_font(title, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(title, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(title, UITheme::TEXT_DISABLED, 0);
-    lv_obj_set_pos(title, 20, 20);
+    lv_obj_set_pos(title, ui_x(20), ui_y(20));
     
     // Load current WCS configuration
     int machine_index = MachineConfigManager::getSelectedMachineIndex();
@@ -173,18 +174,18 @@ void UITabSettingsWCS::create(lv_obj_t *parent) {
         // WCS label (G54-G59) - aligned with text area content at y+12
         lv_obj_t *lbl_wcs = lv_label_create(parent);
         lv_label_set_text(lbl_wcs, wcs_labels[i]);
-        lv_obj_set_style_text_font(lbl_wcs, &lv_font_montserrat_20, 0);
+        lv_obj_set_style_text_font(lbl_wcs, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
         lv_obj_set_style_text_color(lbl_wcs, UITheme::POS_MODAL, 0);
-        lv_obj_set_pos(lbl_wcs, col_x, y_pos + 12);  // Align with text area content
+        lv_obj_set_pos(lbl_wcs, ui_x(col_x), ui_y(y_pos + 12));  // Align with text area content
         
         // Name input text area - 180px wide to fit both columns
         name_inputs[i] = lv_textarea_create(parent);
         lv_textarea_set_one_line(name_inputs[i], true);
         lv_textarea_set_placeholder_text(name_inputs[i], "Custom name");
         lv_textarea_set_text(name_inputs[i], names[i]);
-        lv_obj_set_size(name_inputs[i], name_width, field_height);
-        lv_obj_set_pos(name_inputs[i], col_x + 45, y_pos);
-        lv_obj_set_style_text_font(name_inputs[i], &lv_font_montserrat_18, 0);
+        lv_obj_set_size(name_inputs[i], ui_x(name_width), ui_y(field_height));
+        lv_obj_set_pos(name_inputs[i], ui_x(col_x + 45), ui_y(y_pos));
+        lv_obj_set_style_text_font(name_inputs[i], ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
         lv_obj_set_style_pad_left(name_inputs[i], 5, 0);  // Left padding to align text to left
         lv_obj_set_style_pad_right(name_inputs[i], 2, 0);  // Minimal right padding
         lv_obj_clear_flag(name_inputs[i], LV_OBJ_FLAG_SCROLLABLE);
@@ -192,8 +193,8 @@ void UITabSettingsWCS::create(lv_obj_t *parent) {
         
         // Lock/unlock toggle button (45x45px with icon)
         lock_buttons[i] = lv_button_create(parent);
-        lv_obj_set_size(lock_buttons[i], field_height, field_height);
-        lv_obj_set_pos(lock_buttons[i], col_x + 255, y_pos);  // 45 (label) + 200 (field) + 10 (gap) = 255
+        lv_obj_set_size(lock_buttons[i], ui_x(field_height), ui_y(field_height));
+        lv_obj_set_pos(lock_buttons[i], ui_x(col_x + 255), ui_y(y_pos));  // 45 (label) + 200 (field) + 10 (gap) = 255
         lv_obj_set_style_bg_color(lock_buttons[i], UITheme::BG_BUTTON, LV_PART_MAIN | LV_STATE_DEFAULT);
         lv_obj_set_style_bg_color(lock_buttons[i], UITheme::ACCENT_PRIMARY, LV_STATE_CHECKED);
         lv_obj_add_flag(lock_buttons[i], LV_OBJ_FLAG_CHECKABLE);
@@ -214,30 +215,30 @@ void UITabSettingsWCS::create(lv_obj_t *parent) {
     // === Action Buttons (positioned at bottom like probe/jog tabs) ===
     // Save button (y=280 matches probe/jog positioning)
     lv_obj_t *btn_save = lv_button_create(parent);
-    lv_obj_set_size(btn_save, 180, 50);
-    lv_obj_set_pos(btn_save, 20, 280);
+    lv_obj_set_size(btn_save, ui_x(180), ui_y(50));
+    lv_obj_set_pos(btn_save, ui_x(20), ui_y(280));
     lv_obj_set_style_bg_color(btn_save, UITheme::BTN_PLAY, LV_PART_MAIN);
     lv_obj_t *lbl_save = lv_label_create(btn_save);
     lv_label_set_text(lbl_save, "Save Settings");
-    lv_obj_set_style_text_font(lbl_save, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(lbl_save, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_center(lbl_save);
     lv_obj_add_event_cb(btn_save, btn_save_event_handler, LV_EVENT_CLICKED, NULL);
     
     // Reset to defaults button (200px gap from Save button)
     lv_obj_t *btn_reset = lv_button_create(parent);
-    lv_obj_set_size(btn_reset, 180, 50);
-    lv_obj_set_pos(btn_reset, 220, 280);
+    lv_obj_set_size(btn_reset, ui_x(180), ui_y(50));
+    lv_obj_set_pos(btn_reset, ui_x(220), ui_y(280));
     lv_obj_set_style_bg_color(btn_reset, UITheme::BG_BUTTON, LV_PART_MAIN);
     lv_obj_t *lbl_reset = lv_label_create(btn_reset);
     lv_label_set_text(lbl_reset, "Reset Defaults");
-    lv_obj_set_style_text_font(lbl_reset, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(lbl_reset, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_center(lbl_reset);
     lv_obj_add_event_cb(btn_reset, btn_reset_event_handler, LV_EVENT_CLICKED, NULL);
     
     // Status label (positioned below buttons)
     status_label = lv_label_create(parent);
     lv_label_set_text(status_label, "");
-    lv_obj_set_style_text_font(status_label, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_font(status_label, ui_font(&lv_font_montserrat_14, &lv_font_montserrat_16), 0);
     lv_obj_set_style_text_color(status_label, UITheme::UI_INFO, 0);
-    lv_obj_set_pos(status_label, 20, 335);
+    lv_obj_set_pos(status_label, ui_x(20), ui_y(335));
 }

@@ -450,7 +450,7 @@ void UITabControlJog::create(lv_obj_t *tab) {
     // ========== Cancel Jog Button (Upper Right) ==========
     // Create a container for the octagon stop button
     lv_obj_t *btn_cancel = lv_obj_create(tab);
-    lv_obj_set_size(btn_cancel, ui_x(70), ui_y(70));
+    lv_obj_set_size(btn_cancel, ui_y(70), ui_y(70));
     lv_obj_set_pos(btn_cancel, ui_x(560), ui_y(110));  // Aligned with middle row (left/right buttons)
     lv_obj_clear_flag(btn_cancel, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_style_bg_opa(btn_cancel, LV_OPA_TRANSP, 0);  // Transparent background
@@ -831,11 +831,11 @@ void UITabControlJog::draw_octagon_event_cb(lv_event_t *e) {
     lv_area_t coords;
     lv_obj_get_coords(obj, &coords);
     
-    int size = 70;
+    const int size = lv_obj_get_height(obj);
     int border_width = 3;
     
     // Draw outer white octagon (border)
-    int cut_outer = 20;
+    const int cut_outer = size * 2 / 7;
     lv_draw_line_dsc_t white_line_dsc;
     lv_draw_line_dsc_init(&white_line_dsc);
     white_line_dsc.color = lv_color_white();

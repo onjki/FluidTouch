@@ -1,3 +1,4 @@
+#include "ui/ui_scale.h"
 #include "ui/tabs/ui_tab_files.h"
 #include "ui/ui_theme.h"
 #include "ui/ui_tabs.h"
@@ -102,9 +103,9 @@ void UITabFiles::create(lv_obj_t *tab) {
     storage_dropdown = lv_dropdown_create(tab);
     lv_dropdown_set_options(storage_dropdown, "FluidNC SD\nFluidNC Flash\nDisplay SD");
     lv_dropdown_set_selected(storage_dropdown, 0);
-    lv_obj_set_size(storage_dropdown, 150, 45);
-    lv_obj_set_pos(storage_dropdown, 5, 5);
-    lv_obj_set_style_text_font(storage_dropdown, &lv_font_montserrat_16, 0);
+    lv_obj_set_size(storage_dropdown, ui_x(150), ui_y(45));
+    lv_obj_set_pos(storage_dropdown, ui_x(5), ui_y(5));
+    lv_obj_set_style_text_font(storage_dropdown, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_bg_color(storage_dropdown, UITheme::BG_BUTTON, 0);
     lv_obj_set_style_text_color(storage_dropdown, lv_color_white(), 0);
     lv_obj_add_event_cb(storage_dropdown, storage_dropdown_event_cb, LV_EVENT_VALUE_CHANGED, nullptr);
@@ -117,48 +118,48 @@ void UITabFiles::create(lv_obj_t *tab) {
 
     // Refresh button
     lv_obj_t *btn_refresh = lv_button_create(tab);
-    lv_obj_set_size(btn_refresh, 120, 45);
-    lv_obj_set_pos(btn_refresh, 165, 5);
+    lv_obj_set_size(btn_refresh, ui_x(120), ui_y(45));
+    lv_obj_set_pos(btn_refresh, ui_x(165), ui_y(5));
     lv_obj_set_style_bg_color(btn_refresh, UITheme::ACCENT_PRIMARY, 0);
     lv_obj_add_event_cb(btn_refresh, refresh_button_event_cb, LV_EVENT_CLICKED, nullptr);
     
     lv_obj_t *lbl_refresh = lv_label_create(btn_refresh);
     lv_label_set_text(lbl_refresh, LV_SYMBOL_REFRESH " Refresh");
-    lv_obj_set_style_text_font(lbl_refresh, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(lbl_refresh, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_center(lbl_refresh);
 
     // Up button (navigate to parent directory)
     lv_obj_t *btn_up = lv_button_create(tab);
-    lv_obj_set_size(btn_up, 100, 45);
-    lv_obj_set_pos(btn_up, 295, 5);
+    lv_obj_set_size(btn_up, ui_x(100), ui_y(45));
+    lv_obj_set_pos(btn_up, ui_x(295), ui_y(5));
     lv_obj_set_style_bg_color(btn_up, UITheme::BG_BUTTON, 0);
     lv_obj_add_event_cb(btn_up, up_button_event_cb, LV_EVENT_CLICKED, nullptr);
     
     lv_obj_t *lbl_up = lv_label_create(btn_up);
     lv_label_set_text(lbl_up, LV_SYMBOL_UP " Up");
-    lv_obj_set_style_text_font(lbl_up, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(lbl_up, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_center(lbl_up);
 
     // Path label (shows current directory)
     path_label = lv_label_create(tab);
     lv_label_set_text(path_label, "/sd/");
-    lv_obj_set_style_text_font(path_label, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(path_label, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(path_label, UITheme::ACCENT_SECONDARY, 0);
-    lv_obj_set_pos(path_label, 415, 9);
+    lv_obj_set_pos(path_label, ui_x(415), ui_y(9));
     lv_label_set_long_mode(path_label, LV_LABEL_LONG_DOT);
-    lv_obj_set_width(path_label, 250);
+    lv_obj_set_width(path_label, ui_x(250));
 
     // Status label
     status_label = lv_label_create(tab);
     lv_label_set_text(status_label, "Click Refresh");
-    lv_obj_set_style_text_font(status_label, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(status_label, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(status_label, UITheme::UI_INFO, 0);
-    lv_obj_set_pos(status_label, 415, 32);
+    lv_obj_set_pos(status_label, ui_x(415), ui_y(32));
 
     // File list container with scrolling
     file_list_container = lv_obj_create(tab);
-    lv_obj_set_size(file_list_container, 770, 270);
-    lv_obj_set_pos(file_list_container, 5, 65);
+    lv_obj_set_size(file_list_container, ui_x(770), ui_y(270));
+    lv_obj_set_pos(file_list_container, ui_x(5), ui_y(65));
     lv_obj_set_style_bg_color(file_list_container, UITheme::BG_DARKER, LV_PART_MAIN);
     lv_obj_set_style_border_color(file_list_container, UITheme::BORDER_LIGHT, LV_PART_MAIN);
     lv_obj_set_style_border_width(file_list_container, 2, LV_PART_MAIN);
@@ -636,7 +637,7 @@ static void delete_button_event_cb(lv_event_t *e) {
         
         // Dialog content box
         lv_obj_t *content = lv_obj_create(dialog);
-        lv_obj_set_size(content, 500, 220);
+        lv_obj_set_size(content, ui_x(500), ui_y(220));
         lv_obj_center(content);
         lv_obj_set_style_bg_color(content, UITheme::BG_MEDIUM, 0);
         lv_obj_set_style_border_color(content, UITheme::STATE_ALARM, 0);
@@ -650,22 +651,22 @@ static void delete_button_event_cb(lv_event_t *e) {
         // Warning icon and title
         lv_obj_t *title = lv_label_create(content);
         lv_label_set_text_fmt(title, "%s Delete File?", LV_SYMBOL_WARNING);
-        lv_obj_set_style_text_font(title, &lv_font_montserrat_22, 0);
+        lv_obj_set_style_text_font(title, ui_font(&lv_font_montserrat_22, &lv_font_montserrat_26), 0);
         lv_obj_set_style_text_color(title, UITheme::STATE_ALARM, 0);
         
         // File name
         lv_obj_t *name_label = lv_label_create(content);
         lv_label_set_text_fmt(name_label, "%s", filename);
-        lv_obj_set_style_text_font(name_label, &lv_font_montserrat_20, 0);
+        lv_obj_set_style_text_font(name_label, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
         lv_obj_set_style_text_color(name_label, UITheme::TEXT_LIGHT, 0);
         lv_obj_set_style_text_align(name_label, LV_TEXT_ALIGN_CENTER, 0);
         lv_label_set_long_mode(name_label, LV_LABEL_LONG_DOT);
-        lv_obj_set_width(name_label, 450);
+        lv_obj_set_width(name_label, ui_x(450));
         
         // Message
         lv_obj_t *msg_label = lv_label_create(content);
         lv_label_set_text(msg_label, "This action cannot be undone.");
-        lv_obj_set_style_text_font(msg_label, &lv_font_montserrat_16, 0);
+        lv_obj_set_style_text_font(msg_label, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
         lv_obj_set_style_text_color(msg_label, UITheme::UI_WARNING, 0);
         
         // Button container
@@ -686,26 +687,26 @@ static void delete_button_event_cb(lv_event_t *e) {
         
         // Cancel button
         lv_obj_t *cancel_btn = lv_btn_create(btn_container);
-        lv_obj_set_size(cancel_btn, 180, 50);
+        lv_obj_set_size(cancel_btn, ui_x(180), ui_y(50));
         lv_obj_set_style_bg_color(cancel_btn, UITheme::BG_BUTTON, 0);
         lv_obj_set_user_data(cancel_btn, dialog);  // Store dialog reference
         lv_obj_add_event_cb(cancel_btn, delete_cancel_event_cb, LV_EVENT_CLICKED, nullptr);
         
         lv_obj_t *cancel_label = lv_label_create(cancel_btn);
         lv_label_set_text(cancel_label, "Cancel");
-        lv_obj_set_style_text_font(cancel_label, &lv_font_montserrat_18, 0);
+        lv_obj_set_style_text_font(cancel_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
         lv_obj_center(cancel_label);
         
         // Delete button
         lv_obj_t *delete_btn = lv_btn_create(btn_container);
-        lv_obj_set_size(delete_btn, 180, 50);
+        lv_obj_set_size(delete_btn, ui_x(180), ui_y(50));
         lv_obj_set_style_bg_color(delete_btn, UITheme::STATE_ALARM, 0);
         lv_obj_set_user_data(delete_btn, dialog);  // Store dialog reference
         lv_obj_add_event_cb(delete_btn, delete_confirm_event_cb, LV_EVENT_CLICKED, filename_storage[storage_index]);
         
         lv_obj_t *delete_label = lv_label_create(delete_btn);
         lv_label_set_text(delete_label, LV_SYMBOL_TRASH " Delete");
-        lv_obj_set_style_text_font(delete_label, &lv_font_montserrat_18, 0);
+        lv_obj_set_style_text_font(delete_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
         lv_obj_center(delete_label);
         
         storage_index = (storage_index + 1) % 10;
@@ -883,7 +884,7 @@ void UITabFiles::updateFileListUI() {
         
         // File/directory row container
         lv_obj_t *file_row = lv_obj_create(file_list_container);
-        lv_obj_set_size(file_row, 750, 46);
+        lv_obj_set_size(file_row, ui_x(750), ui_y(46));
         lv_obj_set_style_bg_color(file_row, file.is_directory ? UITheme::BG_BUTTON : UITheme::BG_DARKER, 0);
         lv_obj_set_style_border_width(file_row, 1, 0);
         lv_obj_set_style_border_color(file_row, UITheme::BORDER_MEDIUM, 0);
@@ -910,10 +911,10 @@ void UITabFiles::updateFileListUI() {
             lv_label_set_text(lbl_filename, file.name.c_str());
             lv_obj_set_style_text_color(lbl_filename, lv_color_white(), 0);
         }
-        lv_obj_set_style_text_font(lbl_filename, &lv_font_montserrat_20, 0);
-        lv_obj_align(lbl_filename, LV_ALIGN_LEFT_MID, 5, 0);
+        lv_obj_set_style_text_font(lbl_filename, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
+        lv_obj_align(lbl_filename, LV_ALIGN_LEFT_MID, ui_x(5), 0);
         lv_label_set_long_mode(lbl_filename, LV_LABEL_LONG_DOT);
-        lv_obj_set_width(lbl_filename, file.is_directory ? 720 : 400);
+        lv_obj_set_width(lbl_filename, ui_x(file.is_directory ? 720 : 400));
         
         // Only show size and buttons for files, not directories
         if (!file.is_directory) {
@@ -928,9 +929,9 @@ void UITabFiles::updateFileListUI() {
                 snprintf(size_str, sizeof(size_str), "%d B", file.size);
             }
             lv_label_set_text(lbl_size, size_str);
-            lv_obj_set_style_text_font(lbl_size, &lv_font_montserrat_20, 0);
+            lv_obj_set_style_text_font(lbl_size, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
             lv_obj_set_style_text_color(lbl_size, UITheme::TEXT_MEDIUM, 0);
-            lv_obj_align(lbl_size, LV_ALIGN_LEFT_MID, 420, 0);
+            lv_obj_align(lbl_size, LV_ALIGN_LEFT_MID, ui_x(420), 0);
             
             // Show upload button for Display SD, or play/delete for FluidNC storage.
             // No upload over ESP-NOW: FluidNC can't receive XModem on that
@@ -939,42 +940,42 @@ void UITabFiles::updateFileListUI() {
                 if (!FluidNCClient::isEspNowMode()) {
                     // Upload button (for Display SD files)
                     lv_obj_t *btn_upload = lv_button_create(file_row);
-                    lv_obj_set_size(btn_upload, 120, 38);
-                    lv_obj_align(btn_upload, LV_ALIGN_RIGHT_MID, -5, 0);
+                    lv_obj_set_size(btn_upload, ui_x(120), ui_y(38));
+                    lv_obj_align(btn_upload, LV_ALIGN_RIGHT_MID, ui_x(-5), 0);
                     lv_obj_set_style_bg_color(btn_upload, UITheme::ACCENT_PRIMARY, 0);
                     lv_obj_set_style_radius(btn_upload, 3, 0);
                     lv_obj_add_event_cb(btn_upload, upload_button_event_cb, LV_EVENT_CLICKED, filenames_storage[i]);
                 
                     lv_obj_t *lbl_upload = lv_label_create(btn_upload);
                     lv_label_set_text(lbl_upload, LV_SYMBOL_UPLOAD " Upload");
-                    lv_obj_set_style_text_font(lbl_upload, &lv_font_montserrat_18, 0);
+                    lv_obj_set_style_text_font(lbl_upload, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
                     lv_obj_center(lbl_upload);
                 }
             } else {
                 // Delete button (for FluidNC files)
                 lv_obj_t *btn_delete = lv_button_create(file_row);
-                lv_obj_set_size(btn_delete, 70, 38);
-                lv_obj_align(btn_delete, LV_ALIGN_RIGHT_MID, -80, 0);
+                lv_obj_set_size(btn_delete, ui_x(70), ui_y(38));
+                lv_obj_align(btn_delete, LV_ALIGN_RIGHT_MID, ui_x(-80), 0);
                 lv_obj_set_style_bg_color(btn_delete, UITheme::BTN_ESTOP, 0);
                 lv_obj_set_style_radius(btn_delete, 3, 0);
                 lv_obj_add_event_cb(btn_delete, delete_button_event_cb, LV_EVENT_CLICKED, filenames_storage[i]);
                 
                 lv_obj_t *lbl_delete = lv_label_create(btn_delete);
                 lv_label_set_text(lbl_delete, LV_SYMBOL_TRASH);
-                lv_obj_set_style_text_font(lbl_delete, &lv_font_montserrat_18, 0);
+                lv_obj_set_style_text_font(lbl_delete, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
                 lv_obj_center(lbl_delete);
                 
                 // Play button (for FluidNC files)
                 lv_obj_t *btn_play = lv_button_create(file_row);
-                lv_obj_set_size(btn_play, 70, 38);
-                lv_obj_align(btn_play, LV_ALIGN_RIGHT_MID, -5, 0);
+                lv_obj_set_size(btn_play, ui_x(70), ui_y(38));
+                lv_obj_align(btn_play, LV_ALIGN_RIGHT_MID, ui_x(-5), 0);
                 lv_obj_set_style_bg_color(btn_play, UITheme::BTN_PLAY, 0);
                 lv_obj_set_style_radius(btn_play, 3, 0);
                 lv_obj_add_event_cb(btn_play, play_button_event_cb, LV_EVENT_CLICKED, filenames_storage[i]);
                 
                 lv_obj_t *lbl_play = lv_label_create(btn_play);
                 lv_label_set_text(lbl_play, LV_SYMBOL_PLAY);
-                lv_obj_set_style_text_font(lbl_play, &lv_font_montserrat_18, 0);
+                lv_obj_set_style_text_font(lbl_play, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
                 lv_obj_center(lbl_play);
             }
         }  // End of if (!file.is_directory)
@@ -1126,7 +1127,7 @@ void UITabFiles::upload_button_event_cb(lv_event_t *e) {
         lv_obj_clear_flag(dialog, LV_OBJ_FLAG_SCROLLABLE);
 
         lv_obj_t *content = lv_obj_create(dialog);
-        lv_obj_set_size(content, 500, 200);
+        lv_obj_set_size(content, ui_x(500), ui_y(200));
         lv_obj_center(content);
         lv_obj_set_style_bg_color(content, UITheme::BG_MEDIUM, 0);
         lv_obj_set_style_border_color(content, UITheme::UI_WARNING, 0);
@@ -1134,19 +1135,19 @@ void UITabFiles::upload_button_event_cb(lv_event_t *e) {
 
         lv_obj_t *label = lv_label_create(content);
         lv_label_set_text(label, "SD card not available.\nPlease insert SD card.");
-        lv_obj_set_style_text_font(label, &lv_font_montserrat_18, 0);
-        lv_obj_align(label, LV_ALIGN_CENTER, 0, -20);
+        lv_obj_set_style_text_font(label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
+        lv_obj_align(label, LV_ALIGN_CENTER, 0, ui_y(-20));
 
         lv_obj_t *btn = lv_btn_create(content);
-        lv_obj_set_size(btn, 120, 45);
-        lv_obj_align(btn, LV_ALIGN_BOTTOM_MID, 0, -10);
+        lv_obj_set_size(btn, ui_x(120), ui_y(45));
+        lv_obj_align(btn, LV_ALIGN_BOTTOM_MID, 0, ui_y(-10));
         lv_obj_add_event_cb(btn, [](lv_event_t *e) {
             lv_obj_delete((lv_obj_t*)lv_event_get_user_data(e));
         }, LV_EVENT_CLICKED, dialog);
 
         lv_obj_t *btn_label = lv_label_create(btn);
         lv_label_set_text(btn_label, "OK");
-        lv_obj_set_style_text_font(btn_label, &lv_font_montserrat_18, 0);
+        lv_obj_set_style_text_font(btn_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
         lv_obj_center(btn_label);
 
         return;
@@ -1386,7 +1387,7 @@ void UITabFiles::browserNavigate(const String &folder) {
                 if (is_dir != (pass == 0)) continue;
 
                 lv_obj_t *row = lv_obj_create(browser_list);
-                lv_obj_set_size(row, 750, 46);
+                lv_obj_set_size(row, ui_x(750), ui_y(46));
                 lv_obj_set_style_bg_color(row, is_dir ? UITheme::BG_BUTTON : UITheme::BG_DARKER, 0);
                 lv_obj_set_style_border_width(row, 1, 0);
                 lv_obj_set_style_border_color(row, UITheme::BORDER_MEDIUM, 0);
@@ -1395,10 +1396,10 @@ void UITabFiles::browserNavigate(const String &folder) {
                 lv_obj_clear_flag(row, LV_OBJ_FLAG_SCROLLABLE);
 
                 lv_obj_t *lbl = lv_label_create(row);
-                lv_obj_set_style_text_font(lbl, &lv_font_montserrat_20, 0);
-                lv_obj_align(lbl, LV_ALIGN_LEFT_MID, 5, 0);
+                lv_obj_set_style_text_font(lbl, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
+                lv_obj_align(lbl, LV_ALIGN_LEFT_MID, ui_x(5), 0);
                 lv_label_set_long_mode(lbl, LV_LABEL_LONG_DOT);
-                lv_obj_set_width(lbl, 720);
+                lv_obj_set_width(lbl, ui_x(720));
 
                 if (is_dir && folders < 100) {
                     strncpy(browser_dir_names[folders], name.c_str(), sizeof(browser_dir_names[0]) - 1);
@@ -1438,39 +1439,39 @@ void UITabFiles::showFolderBrowser() {
     lv_obj_t *title = lv_label_create(browser_dialog);
     lv_label_set_text_fmt(title, LV_SYMBOL_DIRECTORY " Choose a folder on %s",
                           upload_to_flash ? "FluidNC Flash" : "FluidNC SD Card");
-    lv_obj_set_style_text_font(title, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_font(title, ui_font(&lv_font_montserrat_20, &lv_font_montserrat_24), 0);
     lv_obj_set_style_text_color(title, UITheme::ACCENT_PRIMARY, 0);
-    lv_obj_set_pos(title, 5, 0);
+    lv_obj_set_pos(title, ui_x(5), 0);
 
     // Up button (navigate to parent folder)
     lv_obj_t *btn_up = lv_button_create(browser_dialog);
-    lv_obj_set_size(btn_up, 100, 45);
-    lv_obj_set_pos(btn_up, 5, 35);
+    lv_obj_set_size(btn_up, ui_x(100), ui_y(45));
+    lv_obj_set_pos(btn_up, ui_x(5), ui_y(35));
     lv_obj_set_style_bg_color(btn_up, UITheme::BG_BUTTON, 0);
     lv_obj_add_event_cb(btn_up, [](lv_event_t *e) {
         browserNavigate(parentFolder(browser_folder));
     }, LV_EVENT_CLICKED, nullptr);
     lv_obj_t *lbl_up = lv_label_create(btn_up);
     lv_label_set_text(lbl_up, LV_SYMBOL_UP " Up");
-    lv_obj_set_style_text_font(lbl_up, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(lbl_up, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_center(lbl_up);
 
     // Current folder and status
     browser_path_label = lv_label_create(browser_dialog);
-    lv_obj_set_style_text_font(browser_path_label, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(browser_path_label, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(browser_path_label, UITheme::ACCENT_SECONDARY, 0);
-    lv_obj_set_pos(browser_path_label, 125, 37);
+    lv_obj_set_pos(browser_path_label, ui_x(125), ui_y(37));
     lv_label_set_long_mode(browser_path_label, LV_LABEL_LONG_DOT);
-    lv_obj_set_width(browser_path_label, 640);
+    lv_obj_set_width(browser_path_label, ui_x(640));
 
     browser_status_label = lv_label_create(browser_dialog);
-    lv_obj_set_style_text_font(browser_status_label, &lv_font_montserrat_16, 0);
-    lv_obj_set_pos(browser_status_label, 125, 60);
+    lv_obj_set_style_text_font(browser_status_label, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
+    lv_obj_set_pos(browser_status_label, ui_x(125), ui_y(60));
 
     // Folder list with scrolling
     browser_list = lv_obj_create(browser_dialog);
-    lv_obj_set_size(browser_list, 770, 300);
-    lv_obj_set_pos(browser_list, 5, 90);
+    lv_obj_set_size(browser_list, ui_x(770), ui_y(300));
+    lv_obj_set_pos(browser_list, ui_x(5), ui_y(90));
     lv_obj_set_style_bg_color(browser_list, UITheme::BG_DARKER, LV_PART_MAIN);
     lv_obj_set_style_border_color(browser_list, UITheme::BORDER_LIGHT, LV_PART_MAIN);
     lv_obj_set_style_border_width(browser_list, 2, LV_PART_MAIN);
@@ -1482,8 +1483,8 @@ void UITabFiles::showFolderBrowser() {
 
     // Select / Cancel
     lv_obj_t *btn_select = lv_button_create(browser_dialog);
-    lv_obj_set_size(btn_select, 260, 50);
-    lv_obj_set_pos(btn_select, 140, 400);
+    lv_obj_set_size(btn_select, ui_x(260), ui_y(50));
+    lv_obj_set_pos(btn_select, ui_x(140), ui_y(400));
     lv_obj_set_style_bg_color(btn_select, UITheme::ACCENT_PRIMARY, 0);
     lv_obj_add_event_cb(btn_select, [](lv_event_t *e) {
         upload_folder = browser_folder;
@@ -1492,19 +1493,19 @@ void UITabFiles::showFolderBrowser() {
     }, LV_EVENT_CLICKED, nullptr);
     lv_obj_t *lbl_select = lv_label_create(btn_select);
     lv_label_set_text(lbl_select, LV_SYMBOL_OK " Select This Folder");
-    lv_obj_set_style_text_font(lbl_select, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_select, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(lbl_select);
 
     lv_obj_t *btn_cancel = lv_button_create(browser_dialog);
-    lv_obj_set_size(btn_cancel, 180, 50);
-    lv_obj_set_pos(btn_cancel, 440, 400);
+    lv_obj_set_size(btn_cancel, ui_x(180), ui_y(50));
+    lv_obj_set_pos(btn_cancel, ui_x(440), ui_y(400));
     lv_obj_set_style_bg_color(btn_cancel, UITheme::BG_BUTTON, 0);
     lv_obj_add_event_cb(btn_cancel, [](lv_event_t *e) {
         closeFolderBrowser();
     }, LV_EVENT_CLICKED, nullptr);
     lv_obj_t *lbl_cancel = lv_label_create(btn_cancel);
     lv_label_set_text(lbl_cancel, "Cancel");
-    lv_obj_set_style_text_font(lbl_cancel, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_cancel, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(lbl_cancel);
 
     // Start in the current upload folder (the root if it doesn't exist yet)
@@ -1592,7 +1593,7 @@ void UITabFiles::showUploadDialog(const char* filename, const char* fullPath, si
 
     // Dialog content box
     lv_obj_t *content = lv_obj_create(upload_dialog);
-    lv_obj_set_size(content, 640, 340);
+    lv_obj_set_size(content, ui_x(640), ui_y(340));
     lv_obj_center(content);
     lv_obj_set_style_bg_color(content, UITheme::BG_MEDIUM, 0);
     lv_obj_set_style_border_color(content, UITheme::ACCENT_PRIMARY, 0);
@@ -1603,7 +1604,7 @@ void UITabFiles::showUploadDialog(const char* filename, const char* fullPath, si
     // Title
     lv_obj_t *title = lv_label_create(content);
     lv_label_set_text(title, LV_SYMBOL_UPLOAD " Upload to FluidNC");
-    lv_obj_set_style_text_font(title, &lv_font_montserrat_22, 0);
+    lv_obj_set_style_text_font(title, ui_font(&lv_font_montserrat_22, &lv_font_montserrat_26), 0);
     lv_obj_set_style_text_color(title, UITheme::ACCENT_PRIMARY, 0);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 0);
 
@@ -1614,25 +1615,25 @@ void UITabFiles::showUploadDialog(const char* filename, const char* fullPath, si
     else snprintf(sizeText, sizeof(sizeText), "%u B", (unsigned)fileSize);
     lv_obj_t *lbl_filename = lv_label_create(content);
     lv_label_set_text_fmt(lbl_filename, "File: %s  (%s)", filename, sizeText);
-    lv_obj_set_style_text_font(lbl_filename, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_filename, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(lbl_filename, UITheme::TEXT_LIGHT, 0);
     lv_label_set_long_mode(lbl_filename, LV_LABEL_LONG_DOT);
-    lv_obj_set_width(lbl_filename, 590);
-    lv_obj_align(lbl_filename, LV_ALIGN_TOP_LEFT, 0, 42);
+    lv_obj_set_width(lbl_filename, ui_x(590));
+    lv_obj_align(lbl_filename, LV_ALIGN_TOP_LEFT, 0, ui_y(42));
 
     // Destination: SD card or flash
     lv_obj_t *lbl_dest = lv_label_create(content);
     lv_label_set_text(lbl_dest, "Destination:");
-    lv_obj_set_style_text_font(lbl_dest, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_dest, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(lbl_dest, UITheme::TEXT_LIGHT, 0);
-    lv_obj_align(lbl_dest, LV_ALIGN_TOP_LEFT, 0, 88);
+    lv_obj_align(lbl_dest, LV_ALIGN_TOP_LEFT, 0, ui_y(88));
 
     upload_dest_dd = lv_dropdown_create(content);
     lv_dropdown_set_options(upload_dest_dd, "FluidNC SD Card\nFluidNC Flash");
     lv_dropdown_set_selected(upload_dest_dd, upload_to_flash ? 1 : 0);
-    lv_obj_set_size(upload_dest_dd, 300, 44);
-    lv_obj_align(upload_dest_dd, LV_ALIGN_TOP_LEFT, 130, 80);
-    lv_obj_set_style_text_font(upload_dest_dd, &lv_font_montserrat_16, 0);
+    lv_obj_set_size(upload_dest_dd, ui_x(300), ui_y(44));
+    lv_obj_align(upload_dest_dd, LV_ALIGN_TOP_LEFT, ui_x(130), ui_y(80));
+    lv_obj_set_style_text_font(upload_dest_dd, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_bg_color(upload_dest_dd, UITheme::BG_BUTTON, 0);
     lv_obj_set_style_text_color(upload_dest_dd, lv_color_white(), 0);
     lv_obj_add_event_cb(upload_dest_dd, [](lv_event_t *e) {
@@ -1648,41 +1649,41 @@ void UITabFiles::showUploadDialog(const char* filename, const char* fullPath, si
     // Folder on that volume, chosen with the folder browser
     lv_obj_t *lbl_folder = lv_label_create(content);
     lv_label_set_text(lbl_folder, "Folder:");
-    lv_obj_set_style_text_font(lbl_folder, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_folder, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(lbl_folder, UITheme::TEXT_LIGHT, 0);
-    lv_obj_align(lbl_folder, LV_ALIGN_TOP_LEFT, 0, 146);
+    lv_obj_align(lbl_folder, LV_ALIGN_TOP_LEFT, 0, ui_y(146));
 
     upload_folder_label = lv_label_create(content);
-    lv_obj_set_style_text_font(upload_folder_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(upload_folder_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(upload_folder_label, UITheme::ACCENT_SECONDARY, 0);
     lv_label_set_long_mode(upload_folder_label, LV_LABEL_LONG_DOT);
-    lv_obj_set_width(upload_folder_label, 300);
-    lv_obj_align(upload_folder_label, LV_ALIGN_TOP_LEFT, 130, 146);
+    lv_obj_set_width(upload_folder_label, ui_x(300));
+    lv_obj_align(upload_folder_label, LV_ALIGN_TOP_LEFT, ui_x(130), ui_y(146));
 
     lv_obj_t *btn_browse = lv_btn_create(content);
-    lv_obj_set_size(btn_browse, 150, 44);
-    lv_obj_align(btn_browse, LV_ALIGN_TOP_LEFT, 440, 136);
+    lv_obj_set_size(btn_browse, ui_x(150), ui_y(44));
+    lv_obj_align(btn_browse, LV_ALIGN_TOP_LEFT, ui_x(440), ui_y(136));
     lv_obj_set_style_bg_color(btn_browse, UITheme::BG_BUTTON, 0);
     lv_obj_add_event_cb(btn_browse, [](lv_event_t *e) {
         showFolderBrowser();
     }, LV_EVENT_CLICKED, nullptr);
     lv_obj_t *lbl_browse = lv_label_create(btn_browse);
     lv_label_set_text(lbl_browse, LV_SYMBOL_DIRECTORY " Change");
-    lv_obj_set_style_text_font(lbl_browse, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(lbl_browse, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_center(lbl_browse);
 
     // Full destination path
     upload_path_label = lv_label_create(content);
-    lv_obj_set_style_text_font(upload_path_label, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(upload_path_label, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(upload_path_label, UITheme::TEXT_DISABLED, 0);
     lv_label_set_long_mode(upload_path_label, LV_LABEL_LONG_DOT);
-    lv_obj_set_width(upload_path_label, 590);
-    lv_obj_align(upload_path_label, LV_ALIGN_TOP_LEFT, 0, 196);
+    lv_obj_set_width(upload_path_label, ui_x(590));
+    lv_obj_align(upload_path_label, LV_ALIGN_TOP_LEFT, 0, ui_y(196));
     updateUploadDestLabels();
 
     // Button container (positioned at bottom)
     lv_obj_t *btn_container = lv_obj_create(content);
-    lv_obj_set_size(btn_container, 590, 60);
+    lv_obj_set_size(btn_container, ui_x(590), ui_y(60));
     lv_obj_set_flex_flow(btn_container, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(btn_container, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_bg_opa(btn_container, LV_OPA_TRANSP, 0);
@@ -1693,7 +1694,7 @@ void UITabFiles::showUploadDialog(const char* filename, const char* fullPath, si
 
     // Upload button (left side)
     lv_obj_t *btn_upload = lv_btn_create(btn_container);
-    lv_obj_set_size(btn_upload, 180, 50);
+    lv_obj_set_size(btn_upload, ui_x(180), ui_y(50));
     lv_obj_set_style_bg_color(btn_upload, UITheme::ACCENT_PRIMARY, 0);
     lv_obj_add_event_cb(btn_upload, [](lv_event_t *e) {
         Serial.printf("[UITabFiles] Upload %s to %s\n", upload_display_name,
@@ -1726,12 +1727,12 @@ void UITabFiles::showUploadDialog(const char* filename, const char* fullPath, si
 
     lv_obj_t *lbl_upload = lv_label_create(btn_upload);
     lv_label_set_text(lbl_upload, LV_SYMBOL_UPLOAD " Upload");
-    lv_obj_set_style_text_font(lbl_upload, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_upload, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(lbl_upload);
 
     // Cancel button (right side)
     lv_obj_t *btn_cancel = lv_btn_create(btn_container);
-    lv_obj_set_size(btn_cancel, 180, 50);
+    lv_obj_set_size(btn_cancel, ui_x(180), ui_y(50));
     lv_obj_set_style_bg_color(btn_cancel, UITheme::BG_BUTTON, 0);
     lv_obj_add_event_cb(btn_cancel, [](lv_event_t *e) {
         closeUploadDialog();
@@ -1739,7 +1740,7 @@ void UITabFiles::showUploadDialog(const char* filename, const char* fullPath, si
 
     lv_obj_t *lbl_cancel = lv_label_create(btn_cancel);
     lv_label_set_text(lbl_cancel, "Cancel");
-    lv_obj_set_style_text_font(lbl_cancel, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_cancel, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(lbl_cancel);
 }
 
@@ -1772,7 +1773,7 @@ void UITabFiles::showUploadProgress(const char* filename) {
     
     // Dialog content box
     lv_obj_t *content = lv_obj_create(upload_progress_dialog);
-    lv_obj_set_size(content, 600, 320);
+    lv_obj_set_size(content, ui_x(600), ui_y(320));
     lv_obj_center(content);
     lv_obj_set_style_bg_color(content, UITheme::BG_MEDIUM, 0);
     lv_obj_set_style_border_color(content, UITheme::ACCENT_PRIMARY, 0);
@@ -1785,23 +1786,23 @@ void UITabFiles::showUploadProgress(const char* filename) {
     // Title
     lv_obj_t *title = lv_label_create(content);
     lv_label_set_text(title, LV_SYMBOL_UPLOAD " Uploading...");
-    lv_obj_set_style_text_font(title, &lv_font_montserrat_22, 0);
+    lv_obj_set_style_text_font(title, ui_font(&lv_font_montserrat_22, &lv_font_montserrat_26), 0);
     lv_obj_set_style_text_color(title, UITheme::ACCENT_PRIMARY, 0);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 0);
     
     // Filename
     lv_obj_t *lbl_filename = lv_label_create(content);
     lv_label_set_text_fmt(lbl_filename, "File: %s", filename);
-    lv_obj_set_style_text_font(lbl_filename, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_filename, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(lbl_filename, UITheme::TEXT_LIGHT, 0);
     lv_label_set_long_mode(lbl_filename, LV_LABEL_LONG_DOT);
-    lv_obj_set_width(lbl_filename, 550);
-    lv_obj_align(lbl_filename, LV_ALIGN_TOP_LEFT, 0, 45);
+    lv_obj_set_width(lbl_filename, ui_x(550));
+    lv_obj_align(lbl_filename, LV_ALIGN_TOP_LEFT, 0, ui_y(45));
     
     // Progress bar
     upload_progress_bar = lv_bar_create(content);
-    lv_obj_set_size(upload_progress_bar, 560, 30);
-    lv_obj_align(upload_progress_bar, LV_ALIGN_TOP_LEFT, 0, 85);
+    lv_obj_set_size(upload_progress_bar, ui_x(560), ui_y(30));
+    lv_obj_align(upload_progress_bar, LV_ALIGN_TOP_LEFT, 0, ui_y(85));
     lv_bar_set_value(upload_progress_bar, 0, LV_ANIM_OFF);
     lv_obj_set_style_bg_color(upload_progress_bar, UITheme::BG_DARKER, LV_PART_MAIN);
     lv_obj_set_style_bg_color(upload_progress_bar, UITheme::ACCENT_PRIMARY, LV_PART_INDICATOR);
@@ -1811,15 +1812,15 @@ void UITabFiles::showUploadProgress(const char* filename) {
     // Progress label
     upload_progress_label = lv_label_create(content);
     lv_label_set_text(upload_progress_label, "0 KB / 0 KB (0%)");
-    lv_obj_set_style_text_font(upload_progress_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(upload_progress_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(upload_progress_label, UITheme::TEXT_LIGHT, 0);
-    lv_obj_align(upload_progress_label, LV_ALIGN_TOP_LEFT, 0, 130);
+    lv_obj_align(upload_progress_label, LV_ALIGN_TOP_LEFT, 0, ui_y(130));
     
     Serial.printf("[UITabFiles] Progress label created at %p\n", upload_progress_label);
     
     // Cancel button (the last child: closeUploadProgress replaces it)
     lv_obj_t *btn_cancel = lv_btn_create(content);
-    lv_obj_set_size(btn_cancel, 180, 50);
+    lv_obj_set_size(btn_cancel, ui_x(180), ui_y(50));
     lv_obj_align(btn_cancel, LV_ALIGN_BOTTOM_MID, 0, 0);
     lv_obj_set_style_bg_color(btn_cancel, UITheme::BG_BUTTON, 0);
     lv_obj_add_event_cb(btn_cancel, [](lv_event_t *e) {
@@ -1833,7 +1834,7 @@ void UITabFiles::showUploadProgress(const char* filename) {
     }, LV_EVENT_CLICKED, nullptr);
     lv_obj_t *lbl_cancel = lv_label_create(btn_cancel);
     lv_label_set_text(lbl_cancel, LV_SYMBOL_CLOSE " Cancel");
-    lv_obj_set_style_text_font(lbl_cancel, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_cancel, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(lbl_cancel);
     upload_finalized = false;
 }
@@ -1904,7 +1905,7 @@ void UITabFiles::closeUploadProgress(bool success, const char* error) {
             
             // Add button container for two buttons side by side
             lv_obj_t *btn_container = lv_obj_create(content);
-            lv_obj_set_size(btn_container, LV_PCT(100), 60);
+            lv_obj_set_size(btn_container, LV_PCT(100), ui_y(60));
             lv_obj_align(btn_container, LV_ALIGN_BOTTOM_MID, 0, 0);
             lv_obj_set_style_border_width(btn_container, 0, 0);
             lv_obj_set_style_bg_opa(btn_container, LV_OPA_TRANSP, 0);
@@ -1914,7 +1915,7 @@ void UITabFiles::closeUploadProgress(bool success, const char* error) {
             
             // Go to Upload Folder button (LEFT)
             lv_obj_t *btn_goto = lv_btn_create(btn_container);
-            lv_obj_set_size(btn_goto, 250, 50);
+            lv_obj_set_size(btn_goto, ui_x(250), ui_y(50));
             lv_obj_set_style_bg_color(btn_goto, UITheme::ACCENT_PRIMARY, 0);
             lv_obj_add_event_cb(btn_goto, [](lv_event_t *e) {
                 if (upload_progress_dialog) {
@@ -1928,12 +1929,12 @@ void UITabFiles::closeUploadProgress(bool success, const char* error) {
             
             lv_obj_t *lbl_goto = lv_label_create(btn_goto);
             lv_label_set_text(lbl_goto, LV_SYMBOL_DIRECTORY " Open Folder");
-            lv_obj_set_style_text_font(lbl_goto, &lv_font_montserrat_18, 0);
+            lv_obj_set_style_text_font(lbl_goto, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
             lv_obj_center(lbl_goto);
             
             // Close button (RIGHT)
             lv_obj_t *btn_close = lv_btn_create(btn_container);
-            lv_obj_set_size(btn_close, 180, 50);
+            lv_obj_set_size(btn_close, ui_x(180), ui_y(50));
             lv_obj_set_style_bg_color(btn_close, UITheme::BG_BUTTON, 0);
             lv_obj_set_style_border_color(btn_close, UITheme::BORDER_MEDIUM, 0);
             lv_obj_set_style_border_width(btn_close, 2, 0);
@@ -1948,7 +1949,7 @@ void UITabFiles::closeUploadProgress(bool success, const char* error) {
             
             lv_obj_t *lbl_close = lv_label_create(btn_close);
             lv_label_set_text(lbl_close, "Close");
-            lv_obj_set_style_text_font(lbl_close, &lv_font_montserrat_18, 0);
+            lv_obj_set_style_text_font(lbl_close, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
             lv_obj_center(lbl_close);
         }
         
@@ -1972,7 +1973,7 @@ void UITabFiles::closeUploadProgress(bool success, const char* error) {
             // Show the error in place of the progress text
             if (upload_progress_label && error && !strstr(error, "cancelled")) {
                 lv_label_set_long_mode(upload_progress_label, LV_LABEL_LONG_WRAP);
-                lv_obj_set_width(upload_progress_label, 550);
+                lv_obj_set_width(upload_progress_label, ui_x(550));
                 lv_label_set_text(upload_progress_label, error);
                 lv_obj_set_style_text_color(upload_progress_label, UITheme::STATE_ALARM, 0);
             }
@@ -1983,7 +1984,7 @@ void UITabFiles::closeUploadProgress(bool success, const char* error) {
                 lv_obj_delete(lv_obj_get_child(content, child_count - 1));
             }
             lv_obj_t *btn_close = lv_btn_create(content);
-            lv_obj_set_size(btn_close, 160, 50);
+            lv_obj_set_size(btn_close, ui_x(160), ui_y(50));
             lv_obj_align(btn_close, LV_ALIGN_BOTTOM_MID, 0, 0);
             lv_obj_set_style_bg_color(btn_close, UITheme::BG_BUTTON, 0);
             lv_obj_add_event_cb(btn_close, [](lv_event_t *e) {
@@ -1996,7 +1997,7 @@ void UITabFiles::closeUploadProgress(bool success, const char* error) {
             }, LV_EVENT_CLICKED, nullptr);
             lv_obj_t *lbl_close = lv_label_create(btn_close);
             lv_label_set_text(lbl_close, "Close");
-            lv_obj_set_style_text_font(lbl_close, &lv_font_montserrat_18, 0);
+            lv_obj_set_style_text_font(lbl_close, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
             lv_obj_center(lbl_close);
         }
         lv_refr_now(NULL);
@@ -2052,7 +2053,7 @@ void UITabFiles::showXModemProgress(const char* filename) {
 
     // Dialog box
     lv_obj_t *content = lv_obj_create(xmodem_progress_dialog);
-    lv_obj_set_size(content, 600, 350);
+    lv_obj_set_size(content, ui_x(600), ui_y(350));
     lv_obj_center(content);
     lv_obj_set_style_bg_color(content, UITheme::BG_MEDIUM, 0);
     lv_obj_set_style_border_color(content, UITheme::ACCENT_PRIMARY, 0);
@@ -2062,29 +2063,29 @@ void UITabFiles::showXModemProgress(const char* filename) {
 
     lv_obj_t *title = lv_label_create(content);
     lv_label_set_text(title, LV_SYMBOL_UPLOAD " XModem Transfer...");
-    lv_obj_set_style_text_font(title, &lv_font_montserrat_22, 0);
+    lv_obj_set_style_text_font(title, ui_font(&lv_font_montserrat_22, &lv_font_montserrat_26), 0);
     lv_obj_set_style_text_color(title, UITheme::ACCENT_PRIMARY, 0);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 0);
 
     lv_obj_t *lbl_file = lv_label_create(content);
     lv_label_set_text_fmt(lbl_file, "File: %s", filename);
-    lv_obj_set_style_text_font(lbl_file, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_file, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(lbl_file, UITheme::TEXT_LIGHT, 0);
     lv_label_set_long_mode(lbl_file, LV_LABEL_LONG_DOT);
-    lv_obj_set_width(lbl_file, 550);
-    lv_obj_align(lbl_file, LV_ALIGN_TOP_LEFT, 0, 45);
+    lv_obj_set_width(lbl_file, ui_x(550));
+    lv_obj_align(lbl_file, LV_ALIGN_TOP_LEFT, 0, ui_y(45));
 
     lv_obj_t *lbl_dest = lv_label_create(content);
     lv_label_set_text_fmt(lbl_dest, "Destination: %s", xmodem_remote_path);
-    lv_obj_set_style_text_font(lbl_dest, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(lbl_dest, ui_font(&lv_font_montserrat_16, &lv_font_montserrat_18), 0);
     lv_obj_set_style_text_color(lbl_dest, UITheme::TEXT_DISABLED, 0);
     lv_label_set_long_mode(lbl_dest, LV_LABEL_LONG_DOT);
-    lv_obj_set_width(lbl_dest, 550);
-    lv_obj_align(lbl_dest, LV_ALIGN_TOP_LEFT, 0, 75);
+    lv_obj_set_width(lbl_dest, ui_x(550));
+    lv_obj_align(lbl_dest, LV_ALIGN_TOP_LEFT, 0, ui_y(75));
 
     xmodem_progress_bar = lv_bar_create(content);
-    lv_obj_set_size(xmodem_progress_bar, 560, 30);
-    lv_obj_align(xmodem_progress_bar, LV_ALIGN_TOP_LEFT, 0, 110);
+    lv_obj_set_size(xmodem_progress_bar, ui_x(560), ui_y(30));
+    lv_obj_align(xmodem_progress_bar, LV_ALIGN_TOP_LEFT, 0, ui_y(110));
     lv_bar_set_value(xmodem_progress_bar, 0, LV_ANIM_OFF);
     lv_obj_set_style_bg_color(xmodem_progress_bar, UITheme::BG_DARKER, LV_PART_MAIN);
     lv_obj_set_style_bg_color(xmodem_progress_bar, UITheme::ACCENT_PRIMARY, LV_PART_INDICATOR);
@@ -2092,14 +2093,14 @@ void UITabFiles::showXModemProgress(const char* filename) {
     xmodem_progress_label = lv_label_create(content);
     lv_label_set_text(xmodem_progress_label, "Waiting for FluidNC...");
     lv_label_set_long_mode(xmodem_progress_label, LV_LABEL_LONG_WRAP);
-    lv_obj_set_width(xmodem_progress_label, 550);
-    lv_obj_set_style_text_font(xmodem_progress_label, &lv_font_montserrat_18, 0);
+    lv_obj_set_width(xmodem_progress_label, ui_x(550));
+    lv_obj_set_style_text_font(xmodem_progress_label, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_set_style_text_color(xmodem_progress_label, UITheme::TEXT_LIGHT, 0);
-    lv_obj_align(xmodem_progress_label, LV_ALIGN_TOP_LEFT, 0, 155);
+    lv_obj_align(xmodem_progress_label, LV_ALIGN_TOP_LEFT, 0, ui_y(155));
 
     // Cancel button (the last child: closeXModemProgress replaces it)
     lv_obj_t *btn_cancel = lv_btn_create(content);
-    lv_obj_set_size(btn_cancel, 180, 50);
+    lv_obj_set_size(btn_cancel, ui_x(180), ui_y(50));
     lv_obj_align(btn_cancel, LV_ALIGN_BOTTOM_MID, 0, 0);
     lv_obj_set_style_bg_color(btn_cancel, UITheme::BG_BUTTON, 0);
     lv_obj_add_event_cb(btn_cancel, [](lv_event_t *e) {
@@ -2113,7 +2114,7 @@ void UITabFiles::showXModemProgress(const char* filename) {
     }, LV_EVENT_CLICKED, nullptr);
     lv_obj_t *lbl_cancel = lv_label_create(btn_cancel);
     lv_label_set_text(lbl_cancel, LV_SYMBOL_CLOSE " Cancel");
-    lv_obj_set_style_text_font(lbl_cancel, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(lbl_cancel, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(lbl_cancel);
 
     lv_refr_now(NULL);
@@ -2190,7 +2191,7 @@ void UITabFiles::closeXModemProgress(bool success, const char* error) {
         lv_obj_delete(lv_obj_get_child(content, n - 1)); // remove Cancel button
     }
     lv_obj_t *btn_row = lv_obj_create(content);
-    lv_obj_set_size(btn_row, LV_PCT(100), 60);
+    lv_obj_set_size(btn_row, LV_PCT(100), ui_y(60));
     lv_obj_align(btn_row, LV_ALIGN_BOTTOM_MID, 0, 0);
     lv_obj_set_style_border_width(btn_row, 0, 0);
     lv_obj_set_style_bg_opa(btn_row, LV_OPA_TRANSP, 0);
@@ -2202,7 +2203,7 @@ void UITabFiles::closeXModemProgress(bool success, const char* error) {
     if (success) {
         // Show the destination folder in the file list
         lv_obj_t *btn_goto = lv_btn_create(btn_row);
-        lv_obj_set_size(btn_goto, 220, 50);
+        lv_obj_set_size(btn_goto, ui_x(220), ui_y(50));
         lv_obj_set_style_bg_color(btn_goto, UITheme::ACCENT_PRIMARY, 0);
         lv_obj_add_event_cb(btn_goto, [](lv_event_t *e) {
             if (xmodem_progress_dialog) {
@@ -2215,12 +2216,12 @@ void UITabFiles::closeXModemProgress(bool success, const char* error) {
         }, LV_EVENT_CLICKED, nullptr);
         lv_obj_t *gl = lv_label_create(btn_goto);
         lv_label_set_text(gl, LV_SYMBOL_DIRECTORY " Open Folder");
-        lv_obj_set_style_text_font(gl, &lv_font_montserrat_18, 0);
+        lv_obj_set_style_text_font(gl, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
         lv_obj_center(gl);
     }
 
     lv_obj_t *btn_close = lv_btn_create(btn_row);
-    lv_obj_set_size(btn_close, 160, 50);
+    lv_obj_set_size(btn_close, ui_x(160), ui_y(50));
     lv_obj_set_style_bg_color(btn_close, UITheme::BG_BUTTON, 0);
     lv_obj_add_event_cb(btn_close, [](lv_event_t *e) {
         if (xmodem_progress_dialog) {
@@ -2232,7 +2233,7 @@ void UITabFiles::closeXModemProgress(bool success, const char* error) {
     }, LV_EVENT_CLICKED, nullptr);
     lv_obj_t *bl = lv_label_create(btn_close);
     lv_label_set_text(bl, "Close");
-    lv_obj_set_style_text_font(bl, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_font(bl, ui_font(&lv_font_montserrat_18, &lv_font_montserrat_20), 0);
     lv_obj_center(bl);
 
     lv_refr_now(NULL);
