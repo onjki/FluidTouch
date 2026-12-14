@@ -2,26 +2,30 @@
 
 **A touchscreen CNC controller for FluidNC-based machines**
 
-FluidTouch provides an intuitive 800×480 touchscreen interface for controlling CNC machines running FluidNC firmware. Built on the Elecrow CrowPanel 7" ESP32-S3 HMI display with hardware-accelerated graphics and a responsive LVGL-based UI.
+FluidTouch is an LVGL touchscreen interface for FluidNC. This fork adds **1024×600** support for the [Elecrow CrowPanel Advanced 10.1″ ESP32-P4](https://www.elecrow.com/crowpanel-advanced-10-1inch-esp32-p4-hmi-ai-display-1024x600-ips-touch-screen-wifi-6.html) and the 7″ ESP32-P4. The original 7″ ESP32-S3 displays use **800×480**.
+
+[Choose a P4 build](#esp32-p4-boards) · [View Wi-Fi logs](#wi-fi-logs) · [Update firmware over the air](#ota-firmware-updates)
 
 ![Version](https://img.shields.io/badge/version-1.1.0-blue)
-![Platform](https://img.shields.io/badge/platform-ESP32--S3-green)
+![Platform](https://img.shields.io/badge/platform-ESP32--S3%20%7C%20ESP32--P4-green)
 ![License](https://img.shields.io/badge/license-MIT-orange)
 
 ![FluidTouch Status](./docs/images/status-tab.png)
 
 ## ✨ Key Features
 
+- **[Wi-Fi logs](#wi-fi-logs)** — Read live panel diagnostics in a browser while FluidNC stays connected over UART.
+- **[OTA firmware updates](#ota-firmware-updates)** — Upload an application image over Wi-Fi, monitor progress and check boot confirmation on supported panels.
 - **Real-time Machine Control** - Monitor position, state, feed/spindle rates with live updates from FluidNC
 - **Multi-Machine Support** - Store and switch between up to 4 different CNC configurations
 - **Intuitive Jogging** - Button-based and analog joystick interfaces with configurable step sizes
 - **Touch Probe Operations** - Automated probing with customizable parameters for precise work coordinate setup
 - **Macro Support** - Configure and store up to 9 file-based macros per machine
-- **File Management** - Browse and manage files from FluidNC SD, FluidNC Flash, and Display SD card
+- **File Management** - Browse and manage files from FluidNC SD, FluidNC Flash, and the display SD card on supported S3 boards
 - **Settings Backup & Restore** - Export settings to JSON, auto-import on fresh install, Clear All Settings option
-- **Power Management** - Configurable display dimming, sleep, and deep sleep modes for battery operation
+- **Power Management** - Configurable display dimming, and sleep modes. On P4, touch wakes the backlight from screen-off mode
 - **Terminal** - Execute custom commands and view FluidNC messages
-- **Flexible Connectivity** - WiFi (WebSocket), ESP-NOW (no network needed), or wired UART / USB CDC, with automatic status reporting
+- **Connectivity** — P4 supports Wi-Fi WebSocket and UART1. S3 options also include ESP-NOW and USB CDC.
 - **Reduced-Axis Machines** - Turn off unused axes per machine; X-only machines get a single Main tab with saved positions
 - **3D Printed Case and Stand** - Print-ready files for an Advance 7" case with room for a large battery, plus a table stand
 
@@ -29,7 +33,9 @@ FluidTouch provides an intuitive 800×480 touchscreen interface for controlling 
 
 ## 🚀 Quick Start
 
-### Option 1: Web Installer (Recommended)
+**ESP32-P4 owners:** Start with the [P4 revision table](#which-chip-revision) and [PlatformIO build instructions](#build-and-flash). For a 10.1″ panel with v1.3 silicon, select `elecrow-crowpanel-101-p4`. Use USB for initial installation. The upstream installer and binaries below target ESP32-S3.
+
+### Option 1: Web Installer (ESP32-S3)
 
 The easiest way to install FluidTouch is using our web-based installer:
 
@@ -40,7 +46,7 @@ The easiest way to install FluidTouch is using our web-based installer:
 
 **Requirements:** Chrome, Edge, or Opera browser (Web Serial API support)
 
-### Option 2: Pre-built Binaries
+### Option 2: Pre-built Binaries (ESP32-S3)
 
 Download the latest firmware from [Releases](https://github.com/jeyeager65/FluidTouch/releases) and flash using:
 - [esptool.py](https://docs.espressif.com/projects/esptool/en/latest/esp32s3/index.html): `esptool.py --chip esp32s3 --port COM6 write_flash 0x10000 firmware.bin`
@@ -104,7 +110,7 @@ Detailed documentation is available in the [`docs/`](./docs/) folder:
 2. On the "Select Machine" screen, click the Edit button.
 3. Click the "Add" button to add a new machine:
    - Name
-   - Connection: WiFi, ESP-NOW, UART or USB CDC (UART is Advance only). See the [Configuration Guide](./docs/configuration.md#connection-types) for ESP-NOW pairing, wiring and the FluidNC settings each one needs.
+   - On P4, choose Wi-Fi or UART1. On S3, see the [connection guide](./docs/configuration.md#connection-types) for the options available on your board.
    - For WiFi:
      - WiFi SSID and Password (machine-specific)
      - FluidNC IP address or hostname (e.g. 192.168.0.1 or fluidnc.local)
@@ -122,7 +128,7 @@ Detailed documentation is available in the [`docs/`](./docs/) folder:
 
 The CrowPanel Advance **7" ESP32-P4** and **10.1" ESP32-P4** are 1024×600 EK79007 MIPI-DSI panels with a GT911 touch controller. Wi-Fi is the onboard ESP32-C6, reached over SDIO (esp-hosted). The two sizes share Elecrow's V1.2 pin map and timing; the build environments differ so the firmware can be identified.
 
-A rev v1.3 10.1" board runs `elecrow-crowpanel-101-p4`. Touch coordinates and Wi-Fi (scan, then an association to an access point) are confirmed on that panel. UART1 to FluidNC is still open. The diagnostic console below is on the CH340 port.
+The 10.1″ v1.3 panel uses `elecrow-crowpanel-101-p4`. Earlier builds have been bench-tested for touch and Wi-Fi on this panel. The latest layout and rollback changes still need hardware verification. The CH340 port provides the diagnostic console.
 
 ### Which chip revision
 
@@ -171,6 +177,7 @@ At boot the firmware prints a banner and one `DIAG: PASS` or `DIAG: FAIL` line p
 | --- | --- |
 | `help` | Command list |
 | `info` | Chip model and revision, CPU MHz, flash size, PSRAM size and free, internal heap free, uptime, firmware version, git hash, LVGL resolution |
+| `history` | Show the boot status and the last eight recorded failure events |
 | `status` | Init result for the DSI panel, backlight, GT911 (product id read over I2C), LVGL, Wi-Fi / esp-hosted (C6 firmware version when the link is up), FluidNC UART1, SD |
 | `i2cscan` | Addresses that ACK on the touch bus (SDA 45, SCL 46) |
 | `touch` | Raw GT911 point count and coordinates, plus the product id |
@@ -202,26 +209,34 @@ At boot the firmware prints a banner and one `DIAG: PASS` or `DIAG: FAIL` line p
 | `reboot` | Reply, flush, wait 200 ms, then restart |
 | `factoryreset` | Clear machine and system preferences, then restart |
 
-### Web log and firmware update
+### Wi-Fi logs
 
-When the panel is on Wi-Fi it serves two pages. On the ESP32-P4 builds they are on port 80. The ESP32-S3 builds already use port 80 for the screenshot server, so these pages are on port 8080 there. The About tab shows both URLs and a QR code for the log.
+Open **About** on the panel and scan the log QR code, or enter the panel’s address in a browser on the same trusted network. Use the panel’s IP address, even when FluidNC connects over UART1.
 
-| Page | What it does |
-| --- | --- |
-| `http://<ip>/logs` | Live debug log. A new browser gets the last 24 KB kept in PSRAM. Auto-scroll and Clear. The same bytes still go out the debug UART |
-| `http://<ip>/update` | Upload `firmware.bin` (not `firmware.factory.bin`) into the other OTA slot, then reboot |
+| Page | ESP32-P4 | ESP32-S3 |
+| --- | --- | --- |
+| Live log | `http://<panel-ip>/logs` | `http://<panel-ip>:8080/logs` |
+| Crash history | `http://<panel-ip>/logs/history` | `http://<panel-ip>:8080/logs/history` |
+| Firmware update | `http://<panel-ip>/update` | `http://<panel-ip>:8080/update` |
 
-The log is whatever the firmware writes to the debug serial (`LOG_*`, `Serial`, and ESP-IDF `ESP_LOGx`), plus each line and the rx/tx counters while a UART machine is still connecting. The mirror is a ring buffer. A slow or absent browser does not stall LVGL, touch, or FluidNC. The HTTP task runs on the other core.
+The panel joins the network saved with `panelwifi` at startup, even on the machine selection screen. Otherwise it tries the first machine profile with a saved SSID. For a UART-only setup, enter `panelwifi <ssid> <password>` on the USB diagnostic console, then run `wifi` to find the IP address.
 
-The log page can send diagnostic-console commands. `tap`, `click`, `press`, `release`, `swipe`, `factoryreset`, `wifiset` and `wifitest` are refused there. Nothing on the page writes to FluidNC.
+- **Panel log** streams the debug output, including UART connection messages and byte counters. Turn off **Auto-scroll** to inspect earlier messages. Only the log pane scrolls, so the command bar stays visible.
+- **Crash history** keeps the eight most recent failure events across restarts. **Clear** empties the live log and leaves this history intact.
+- **Settings** lets you change panel Wi-Fi and set the web password. The pages are open by default. Set a password before connecting to a shared network. Any username works. The panel serves plain HTTP, so keep it on a trusted network.
 
-The panel joins Wi-Fi at boot, including while it is sitting on Select Machine. It uses the station saved with `panelwifi`, or else the first saved slot that has an SSID, and it keeps auto-reconnect on. That join does not select a machine and does not open a FluidNC connection. Opening a Wi-Fi machine later reuses the station when the SSID is the same. With no SSID stored anywhere, set one over the console (`panelwifi ShopAP secret`) before the panel leaves the bench. The password is not echoed.
+### OTA firmware updates
 
-Each boot writes `reset reason=` into the serial log and the `/logs` ring. `info` includes `last_reset` and `uptime_ms`. A panic, watchdog, or brownout is also stored in RTC memory and NVS, and `info` reports it as `last_panic` after the next reboot.
+The P4 and 16 MB S3 builds use two 6.25 MB application slots. Web updates require an inactive slot and rollback support. The 4 MB Basic model requires USB updates.
 
-The web password lives in the `ft_system` namespace (`web_pw`). It is empty by default, which means the pages are open. Set it from the log page or with `webpass`. The browser asks for a login; the user name can be anything and the password is the saved one. `webpass clear`, or an empty password on the page, opens the pages again.
+1. Build the matching application. For the 10.1″ P4 with v1.3 silicon, run `pio run -e elecrow-crowpanel-101-p4`.
+2. With the machine idle, open **Firmware update** from the log viewer. Verify the displayed target and OTA slot. Uploads are blocked during Run, Jog and Hold.
+3. Choose `.pio/build/elecrow-crowpanel-101-p4/firmware.bin` for that example. For other boards, use the matching build directory. Never upload a factory or merged image.
+4. Select **Upload and reboot**. Keep power connected through the restart. The progress bar tracks the transfer. Wait for panel confirmation, then refresh the page after the UI has run for at least 30 seconds.
 
-The P4 and 16 MB S3 environments already use `default_16MB.csv`, which has `ota_0` and `ota_1` (6.25 MB each). The app is about 2.2 MB, so it fits. The 4 MB Basic environment has a single app slot, and its update page says so. No partition table change is required. A normal USB upload writes the bootloader, partition table, otadata and the app. It does not erase NVS at `0x9000`, so saved machines and the web password survive. Later updates from `/update` only write the inactive app slot. Upload `firmware.bin` while the machine is not in Run, Jog, or Hold. The page shows upload percent and the panel's success or failure text, then reboots.
+The updated uploader checks the panel target, chip revision, image structure and SHA-256 before writing to the inactive slot. Older images without the target tag are rejected. With a rollback-enabled bootloader and a working fallback slot, a failed trial can return to the previous firmware. An application update cannot replace the bootloader.
+
+Read the [first-install and recovery guide](./docs/ota-recovery.md) before your first update. Keep a known-good USB recovery image for your panel.
 
 ### Wired UART (preferred)
 
@@ -306,6 +321,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 🙏 Acknowledgments
 
+- **[Jason Yeager (@jeyeager65)](https://github.com/jeyeager65)** — Creator of [FluidTouch](https://github.com/jeyeager65/FluidTouch) and the original ESP32-S3 touchscreen interface.
 - **[FluidNC](https://github.com/bdring/FluidNC)** - CNC control firmware
 - **[LVGL](https://lvgl.io/)** - Embedded graphics library
 - **[LovyanGFX](https://github.com/lovyan03/LovyanGFX)** - Hardware-accelerated display driver
