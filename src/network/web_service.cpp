@@ -13,6 +13,8 @@
 #include <esp_ota_ops.h>
 #include <mbedtls/base64.h>
 
+#include <atomic>
+#include "ui/upload_manager.h"
 #include <cstring>
 #include <stdlib.h>
 
@@ -67,9 +69,27 @@ static bool allow() {
     return false;
 }
 
+// Only the HTTP task owns the image. The machine task can veto a transfer.
+static std::atomic<bool> otaRunning{false}, motionSeen{false};
+static bool hadLink=false;
+bool WebService::otaActive() { return otaRunning.load(); }
+void WebService::noteMachineActivity() {
+    if (otaRunning.load()) motionSeen.store(true);
+}
+static void beginTransfer() {
+    motionSeen=false;
+    hadLink=FluidNCClient::getStatus().is_connected;
+    otaRunning=true;
+}
 static bool machineBusy() {
     MachineState state = FluidNCClient::getStatus().state;
-    return state == STATE_RUN || state == STATE_JOG || state == STATE_HOLD;
+    if (otaRunning.load()) {
+        if (FluidNCClient::getStatus().is_connected) hadLink=true;
+        if (motionSeen.load() || (hadLink && !FluidNCClient::getStatus().is_connected)) return true;
+    }
+    return state==STATE_RUN || state==STATE_JOG || state==STATE_HOLD || state==STATE_HOME ||
+           FluidNCClient::getStatus().is_sd_printing || FluidNCClient::isXModemTransferActive() ||
+           UploadManager::isUploading();
 }
 
 static const char* stateName(MachineState state) {
@@ -241,6 +261,11 @@ static char* sseBuf(size_t* cap) {
 
 static void handleStream() {
     if (!allow()) return;
+    if (WebService::otaActive()) {
+        // Keep the EventSource alive without competing for the upload socket.
+        server.send(200,"text/event-stream","retry: 2500\n: firmware upload\n\n");
+        return;
+    }
     uint32_t from = 0;
     if (server.hasHeader("Last-Event-ID")) {
         from = strtoul(server.header("Last-Event-ID").c_str(), nullptr, 10);
@@ -354,7 +379,7 @@ static void handleUpdatePage() {
     bool slot = esp_ota_get_next_update_partition(nullptr) != nullptr;
     MachineState state = FluidNCClient::getStatus().state;
     String html;
-    html.reserve(5900);
+    html.reserve(8500);
     html += R"HTML(<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -414,7 +439,7 @@ footer small{flex:1 1 220px}
 const el=id=>document.getElementById(id),go=el('go'),choose=el('choose'),input=el('f');
 const blocked=el('slot').textContent!=='Available'?'No OTA slot on this panel.':
  el('ready').textContent!=='yes'?el('boot').textContent+'. Refresh after boot checks.':
- ['Run','Jog','Hold'].includes(el('state').textContent)?'Machine busy. Refresh after motion stops.':'';
+ ['Run','Jog','Hold','Home'].includes(el('state').textContent)?'Machine busy. Refresh after motion stops.':'';
 let file=null;
 function status(text,error=false){el('msg').textContent=text;el('msg').className=error?'error':'';}
 function percent(n){el('bar').value=n;el('pct').textContent=n+'%';}
@@ -431,28 +456,72 @@ if(blocked){choose.disabled=true;status(blocked,true);}
 choose.onclick=()=>input.click();
 input.onchange=()=>select(input.files[0]);
 function fail(text){status(text,true);choose.disabled=false;go.disabled=!file;}
-go.onclick=()=>{
+const chunkSize=32768;
+let session='',offset=0;
+input.addEventListener('change',()=>{session='';offset=0;go.textContent='Upload and reboot';});
+function token(){
+ return Array.from(crypto.getRandomValues(new Uint8Array(12)),v=>v.toString(16).padStart(2,'0')).join('');
+}
+async function sendPart(start,end){
+ for(let attempt=0;attempt<5;attempt++){
+  if(attempt){
+   status('Connection interrupted. Retrying this block ('+attempt+'/4)...');
+   await new Promise(resolve=>setTimeout(resolve,500*2**attempt));
+  }else status('Sending firmware...');
+  const body=new FormData();
+  body.append('session',session);
+  body.append('offset',String(start));
+  body.append('size',String(file.size));
+  body.append('part',file.slice(start,end),'part.bin');
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),12000);
+  let response,answer;
+  try{
+   response=await fetch('/update/part',{method:'POST',body,signal:controller.signal});
+   answer=(await response.text()).trim();
+  }catch(e){continue;}
+  finally{clearTimeout(timer);}
+  if(response.ok && answer===String(end))return;
+  if(response.status>=500 || response.status===408)continue;
+  session='';offset=0;
+  throw Error(answer.slice(0,160)||'Panel refused the block. Restart the upload.');
+ }
+ throw Error('Connection interrupted. Resume within 2 minutes or select the file again.');
+}
+go.onclick=async()=>{
  if(!file||blocked||go.disabled)return;
  go.disabled=choose.disabled=true;
- percent(0);status('Uploading firmware...');
- const x=new XMLHttpRequest();
- x.open('POST','/update');
- x.upload.onprogress=e=>{
-  if(e.lengthComputable){percent(Math.floor(100*e.loaded/e.total));if(e.loaded===e.total)status('Waiting for panel confirmation...');}
- };
- x.onload=()=>{
-  if(x.status!==200||x.responseText.trim()!=='OK')return fail(x.responseText||'Upload failed (HTTP '+x.status+')');
-  percent(100);status('Restarting. Allow 30 seconds of healthy UI operation, then check the boot status.');
- };
- x.onerror=()=>fail('Connection lost. Check the panel log before retrying.');
- const body=new FormData();body.append('firmware',file,file.name);x.send(body);
+ if(!session){session=token();offset=0;percent(0);}
+ try{
+  while(offset<file.size){
+   const end=Math.min(offset+chunkSize,file.size);
+   await sendPart(offset,end);
+   offset=end;
+   percent(Math.floor(100*offset/file.size));
+  }
+ }catch(e){go.textContent=session?'Resume upload':'Upload and reboot';return fail(e.message);}
+ status('Received. Checking image and writing flash. Keep power connected.');
+ // Never replay the commit request. A dropped response can mean the panel rebooted.
+ try{
+  const r=await fetch('/update/commit',{method:'POST',body:new URLSearchParams({session})});
+  const result=(await r.text()).trim();
+  if(!r.ok || result!=='OK'){
+   session='';offset=0;go.textContent='Upload and reboot';
+   return fail(result.slice(0,160)||'Update rejected');
+  }
+  status('Restarting. Check boot status after 30 seconds of healthy UI operation.');
+ }catch(e){status('Confirmation lost. Check the panel log before trying again.',true);}
 };
 </script></body></html>)HTML";
     server.sendHeader("Cache-Control", "no-store");
     server.send(200, "text/html", html);
 }
 
+static String sessionId;
+static uint32_t lastPartMs=0;
 static void discardUpload(const char* reason=nullptr) {
+    otaRunning=false;
+    sessionId="";
     heap_caps_free(stagedImage);
     stagedImage=nullptr;
     usedBytes=capacity=0;
@@ -495,12 +564,14 @@ static const char* installImage() {
 }
 
 static void handleUpdateDone() {
+    if (sessionId.length() && !complete) return server.send(409,"text/plain","Block upload active");
     if (!passwordMatches()) {
         discardUpload();
         allow();
         return;
     }
     const char* err=installImage();
+    webLogMirrorf("[OTA] %s\n",err?err:"verified, restarting");
     discardUpload();
     if (err) {
         server.send(409,"text/plain",err);
@@ -513,6 +584,7 @@ static void handleUpdateDone() {
 
 static void handleUpdateUpload() {
     HTTPUpload& upload=server.upload();
+    if (sessionId.length()) return;
     if (upload.status==UPLOAD_FILE_START) {
         if (receiving || complete || s_ota_error) return discardUpload("Expected one application");
         if (!passwordMatches()) return discardUpload("Login required");
@@ -525,6 +597,7 @@ static void handleUpdateUpload() {
         destination=esp_ota_get_next_update_partition(nullptr);
         if (!destination || destination==esp_ota_get_running_partition())
             return discardUpload("No inactive OTA slot");
+        beginTransfer();
         receiving=true;
     } else if (upload.status==UPLOAD_FILE_WRITE && receiving) {
         if (machineBusy()) return discardUpload("Machine busy");
@@ -550,6 +623,92 @@ static void handleUpdateUpload() {
     }
 }
 
+// A partial HTTP request never changes the acknowledged prefix. Only a
+// complete block is copied to the image, and a repeated ACK is idempotent.
+static constexpr size_t blockBytes=32768;
+static uint8_t* block=nullptr;
+static size_t blockUsed=0;
+static bool blockDone=false,blockBad=false;
+static void resetBlock() {
+    heap_caps_free(block);
+    block=nullptr;
+    blockUsed=0;
+    blockDone=blockBad=false;
+}
+static void readBlock() {
+    HTTPUpload& u=server.upload();
+    if (u.status==UPLOAD_FILE_START) {
+        if (block || blockBad || u.name!="part" || !passwordMatches()) {blockBad=true;return;}
+        block=static_cast<uint8_t*>(heap_caps_malloc(blockBytes,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT));
+        if (!block) blockBad=true;
+    } else if (u.status==UPLOAD_FILE_WRITE && block && !blockBad) {
+        if (u.currentSize>blockBytes-blockUsed) {blockBad=true;return;}
+        memcpy(block+blockUsed,u.buf,u.currentSize);
+        blockUsed+=u.currentSize;
+    } else if (u.status==UPLOAD_FILE_END) {
+        blockDone=block && blockUsed && u.totalSize==blockUsed;
+    } else if (u.status==UPLOAD_FILE_ABORTED) {
+        resetBlock();
+    }
+}
+static void rejectBlock(const char* reason) {
+    server.send(409,"text/plain",reason);
+}
+static bool decimal(const String& value,size_t& out) {
+    if (!value.length() || value.length()>8) return false;
+    out=0;
+    for (size_t i=0;i<value.length();++i) {
+        if (value[i]<'0'||value[i]>'9') return false;
+        out=10*out+(value[i]-'0');
+    }
+    return true;
+}
+static void acceptBlock() {
+    if (!allow()) return;
+    String id=server.arg("session");
+    size_t offset,total;
+    if (!blockDone || blockBad || id.length()!=24 ||
+        !decimal(server.arg("offset"),offset) || !decimal(server.arg("size"),total) ||
+        !total || offset>=total || offset%blockBytes || blockUsed>total-offset ||
+        (blockUsed<blockBytes && blockUsed!=total-offset))
+        return rejectBlock("Invalid or incomplete block");
+    if (!Reliability::canUpdate()) return rejectBlock("Boot not confirmed");
+    if (machineBusy()) {
+        discardUpload();
+        return rejectBlock("Machine activity or lost link. Upload cancelled.");
+    }
+    if (id!=sessionId) {
+        if (offset) return rejectBlock("Session expired. Start the upload again.");
+        if (sessionId.length()) return rejectBlock("Another upload is active. Retry after two minutes.");
+        destination=esp_ota_get_next_update_partition(nullptr);
+        if (!destination || destination==esp_ota_get_running_partition() || total>destination->size)
+            return rejectBlock("Image does not fit an inactive OTA slot");
+        stagedImage=static_cast<uint8_t*>(heap_caps_malloc(total,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT));
+        if (!stagedImage) return rejectBlock("Insufficient PSRAM for application");
+        capacity=total;
+        sessionId=id;
+        beginTransfer();
+        webLogMirrorf("[OTA] Receiving %u bytes in blocks\n",(unsigned)total);
+    }
+    if (capacity!=total || offset>usedBytes) return rejectBlock("Unexpected size or offset");
+    if (offset==usedBytes) {
+        memcpy(stagedImage+offset,block,blockUsed);
+        usedBytes+=blockUsed;
+    } else if (offset+blockUsed!=usedBytes || memcmp(stagedImage+offset,block,blockUsed)) {
+        return rejectBlock("Conflicting retry");
+    }
+    lastPartMs=millis();
+    server.send(200,"text/plain",String(usedBytes));
+}
+static void commitBlocks() {
+    if (!allow()) return;
+    if (!sessionId.length() || sessionId!=server.arg("session") || usedBytes!=capacity)
+        return rejectBlock("No matching complete upload");
+    complete=true;
+    webLogMirrorf("[OTA] All blocks acknowledged. Validating image\n");
+    handleUpdateDone();
+}
+
 static void webTask(void*) {
     for (;;) {
         if (WiFi.status() == WL_CONNECTED) {
@@ -563,10 +722,16 @@ static void webTask(void*) {
             server.handleClient();
             // Request parsing and its upload callbacks run synchronously.
             // Release any orphaned buffer after a dropped HTTP request.
-            if (stagedImage || receiving || s_ota_error) discardUpload();
+            if (block || blockBad) resetBlock();
+            if (!sessionId.length() && (stagedImage || receiving || s_ota_error)) discardUpload();
         } else if (s_listening) {
             server.stop();
             s_listening = false;
+        }
+        if (sessionId.length() && (machineBusy() || millis()-lastPartMs>120000UL)) {
+            webLogMirrorf("[OTA] Cancelled at %u bytes: %s\n",(unsigned)usedBytes,
+                          machineBusy()?"machine activity or lost link":"session timeout");
+            discardUpload();
         }
         vTaskDelay(pdMS_TO_TICKS(10));
     }
@@ -585,8 +750,13 @@ static void registerRoutes() {
     server.on("/logs/cmd", HTTP_POST, handleCmd);
     server.on("/logs/password", HTTP_POST, handlePassword);
     server.on("/logs/station", HTTP_POST, handleStation);
+    server.on("/update/part", HTTP_POST, acceptBlock, readBlock);
+    server.on("/update/commit", HTTP_POST, commitBlocks);
     server.on("/update", HTTP_GET, handleUpdatePage);
-    server.on("/update", HTTP_POST, handleUpdateDone, handleUpdateUpload);
+    server.on("/update", HTTP_POST, [](){
+        if (sessionId.length()) return rejectBlock("Block upload in progress");
+        handleUpdateDone();
+    }, handleUpdateUpload);
 }
 
 uint16_t WebService::port() {

@@ -9,6 +9,8 @@
 class WebService {
 public:
     static void start();
+    static bool otaActive();
+    static void noteMachineActivity();
 
     // Join the log/OTA station at boot, before a machine is selected.
     // Saved panel Wi-Fi wins, otherwise the first configured slot with an
