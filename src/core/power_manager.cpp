@@ -1,6 +1,7 @@
 #include "core/power_manager.h"
 #include "network/fluidnc_client.h"
 #include "ui/upload_manager.h"
+#include "network/web_service.h"
 #include "config.h"
 #include "debug_log.h"
 #include <Preferences.h>
@@ -60,7 +61,7 @@ void PowerManager::update(int machine_state) {
     // All other states (RUN, ALARM, HOLD, JOG, etc.) stay at full brightness,
     // and so does an upload (FluidNC reports Idle meanwhile; deep sleep would
     // cut the transfer off)
-    bool uploading = UploadManager::isUploading() || FluidNCClient::isXModemTransferActive();
+    bool uploading = WebService::otaActive() || UploadManager::isUploading() || FluidNCClient::isXModemTransferActive();
     if ((machine_state != STATE_IDLE && machine_state != STATE_DISCONNECTED) || uploading) {
         if (current_state != FULL_BRIGHTNESS) {
             enterFullBrightness();

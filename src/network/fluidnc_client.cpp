@@ -4,6 +4,7 @@
 #include "ui/tabs/control/ui_tab_control_probe.h"
 #include "debug_log.h"
 #include "network/web_log.h"
+#include "network/web_service.h"
 #include "config.h"
 #include <WiFi.h>
 #include <ESPmDNS.h>
@@ -1056,7 +1057,7 @@ void FluidNCClient::parseStatusReport(const char* message) {
     // Only log status every 5 seconds to reduce spam
     static uint32_t lastStatusLog = 0;
     uint32_t now = millis();
-    if (now - lastStatusLog >= 5000) {
+    if (!WebService::otaActive() && now - lastStatusLog >= 5000) {
         LOG_PRINTF("[FluidNC] Status update (5s): %s\n", message);
         lastStatusLog = now;
     }
@@ -1106,6 +1107,9 @@ void FluidNCClient::parseStatusReport(const char* message) {
     
     // Update state and track for next comparison
     currentStatus.state = newState;
+    // Latch motion even when several reports arrive between HTTP requests.
+    if (newState==STATE_RUN || newState==STATE_JOG || newState==STATE_HOLD || newState==STATE_HOME)
+        WebService::noteMachineActivity();
     previousState = newState;
     
     // Parse machine position (MPos:x,y,z,a)
@@ -1160,7 +1164,7 @@ void FluidNCClient::parseStatusReport(const char* message) {
     const char* fs = strstr(message, "FS:");
     if (fs) {
         sscanf(fs + 3, "%f,%f", &currentStatus.feed_rate, &currentStatus.spindle_speed);
-        LOG_PRINTF("[FluidNC] Parsed FS: feed=%.0f, spindle=%.0f\n", 
+        if (!WebService::otaActive()) LOG_PRINTF("[FluidNC] Parsed FS: feed=%.0f, spindle=%.0f\n",
                       currentStatus.feed_rate, currentStatus.spindle_speed);
     }
     
@@ -1214,6 +1218,7 @@ void FluidNCClient::parseStatusReport(const char* message) {
             
             // Update status
             currentStatus.is_sd_printing = true;
+            WebService::noteMachineActivity();
             currentStatus.sd_percent = percent;
             strncpy(currentStatus.sd_filename, filename_buf, sizeof(currentStatus.sd_filename) - 1);
             currentStatus.sd_filename[sizeof(currentStatus.sd_filename) - 1] = '\0';
@@ -1242,7 +1247,7 @@ void FluidNCClient::parseStatusReport(const char* message) {
     // Parse modal states (Pn:, WCO:, etc.)
     // Note: Full parser state might come in separate $G response
     
-    LOG_PRINTF("[FluidNC] Status: State=%d, MPos=(%.3f,%.3f,%.3f,%.3f), WPos=(%.3f,%.3f,%.3f,%.3f)\n",
+    if (!WebService::otaActive()) LOG_PRINTF("[FluidNC] Status: State=%d, MPos=(%.3f,%.3f,%.3f,%.3f), WPos=(%.3f,%.3f,%.3f,%.3f)\n",
                   currentStatus.state,
                   currentStatus.mpos_x, currentStatus.mpos_y, currentStatus.mpos_z, currentStatus.mpos_a,
                   currentStatus.wpos_x, currentStatus.wpos_y, currentStatus.wpos_z, currentStatus.wpos_a);
@@ -1462,7 +1467,7 @@ void FluidNCClient::processUartLine(char* line) {
     // wired link that never comes up. After that, status traffic would flood
     // the log; non-status lines still go through the WebSocket path's logger
     // when that path is in use. UART keeps this connect-only trace.
-    if (!currentStatus.is_connected) {
+    if (!currentStatus.is_connected && !WebService::otaActive()) {
         webLogMirrorf("[FluidNC] UART rx: %s\n", payload);
     }
 

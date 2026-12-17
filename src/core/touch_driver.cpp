@@ -11,6 +11,9 @@
 
 static bool s_touch_ok = false;
 static char s_touch_product[8] = "";
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+static bool s_touch_answered = false;
+#endif
 
 // Static touch point data
 static struct {
@@ -24,6 +27,34 @@ static struct {
 #if !defined(HARDWARE_P4_7) && !defined(HARDWARE_P4_101)
 // S3: Static LCD instance pointer (set during init)
 static LGFX *lcd_instance = nullptr;
+#endif
+
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+// True when a non-empty product id was stored. Sets s_touch_answered when
+// the GT911 ACKs, even if the id bytes are empty.
+static bool readGT911ProductId() {
+    Wire.beginTransmission(GT911_ADDR);
+    if (Wire.endTransmission() != 0) return false;
+    s_touch_answered = true;
+    Wire.beginTransmission(GT911_ADDR);
+    Wire.write((uint8_t)(GT911_PRODUCT_ID >> 8));
+    Wire.write((uint8_t)(GT911_PRODUCT_ID & 0xFF));
+    if (Wire.endTransmission() != 0) return false;
+    if (Wire.requestFrom((uint8_t)GT911_ADDR, (uint8_t)4) != 4) return false;
+    char id[5];
+    bool any = false;
+    for (int i = 0; i < 4; i++) {
+        char c = (char)Wire.read();
+        bool printable = c >= 32 && c < 127;
+        id[i] = printable ? c : '\0';
+        any = any || printable;
+    }
+    id[4] = '\0';
+    if (!any) return false;
+    for (int i = 0; i < 5; i++) s_touch_product[i] = id[i];
+    s_touch_ok = true;
+    return true;
+}
 #endif
 
 // Constructor
@@ -63,22 +94,14 @@ bool TouchDriver::init(LGFX *lcd) {
     
     Serial.printf("Touch I2C pins: SDA=%d, SCL=%d, RST=%d, INT=%d\n", TOUCH_SDA, TOUCH_SCL, TOUCH_RST, TOUCH_INT);
     
-    // Verify GT911 is present
-    Wire.beginTransmission(GT911_ADDR);
-    if (Wire.endTransmission() == 0) {
+    // Verify GT911 is present. The id read is retried from setup; an empty
+    // id here is not a failed init.
+    if (readGT911ProductId()) {
         Serial.printf("  GT911 found at 0x%02X\n", GT911_ADDR);
-        Wire.beginTransmission(GT911_ADDR);
-        Wire.write((uint8_t)(GT911_PRODUCT_ID >> 8));
-        Wire.write((uint8_t)(GT911_PRODUCT_ID & 0xFF));
-        if (Wire.endTransmission() == 0 && Wire.requestFrom((uint8_t)GT911_ADDR, (uint8_t)4) == 4) {
-            for (int i = 0; i < 4; i++) {
-                char c = (char)Wire.read();
-                s_touch_product[i] = (c >= 32 && c < 127) ? c : '\0';
-            }
-            s_touch_product[4] = '\0';
-            Serial.printf("  GT911 product id: %s\n", s_touch_product);
-        }
-        s_touch_ok = s_touch_product[0] != '\0';
+        Serial.printf("  GT911 product id: %s\n", s_touch_product);
+    } else if (s_touch_answered) {
+        Serial.printf("  GT911 found at 0x%02X\n", GT911_ADDR);
+        Serial.println("  WARNING: GT911 product id is empty");
     } else {
         Serial.println("  WARNING: GT911 not responding!");
         s_touch_ok = false;
@@ -178,6 +201,22 @@ static bool readGT911Touch(uint16_t *x, uint16_t *y) {
 
 const char* touchProductId() {
     return s_touch_product;
+}
+
+bool touchRereadProductId() {
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+    return readGT911ProductId();
+#else
+    return s_touch_product[0] != '\0';
+#endif
+}
+
+bool touchControllerAnswered() {
+#if defined(HARDWARE_P4_7) || defined(HARDWARE_P4_101)
+    return s_touch_answered;
+#else
+    return s_touch_ok || s_touch_product[0] != '\0';
+#endif
 }
 
 bool touchReadPoints(uint8_t* count, uint16_t* xs, uint16_t* ys, uint8_t max_points) {
