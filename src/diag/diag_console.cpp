@@ -207,7 +207,7 @@ void reply(const char* text) {
 
 void replyf(const char* fmt, ...) {
     if (!console_on) return;
-    char buf[200];
+    char buf[384];
     va_list ap;
     va_start(ap, fmt);
     vsnprintf(buf, sizeof(buf), fmt, ap);

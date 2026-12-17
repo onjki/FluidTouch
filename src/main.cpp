@@ -154,10 +154,30 @@ void setup()
     {
         const char* pid = touchProductId();
         bool id_ok = pid && pid[0];
+        // The product-id read is flaky right after GT911 reset. Retry before
+        // treating a missing id as a dead controller.
+        for (int attempt = 0; !id_ok && attempt < 4; ++attempt) {
+            delay(50);
+            id_ok = touchRereadProductId();
+            pid = touchProductId();
+        }
         char detail[48];
-        snprintf(detail, sizeof(detail), "id=%s", id_ok ? pid : "none");
-        if (!id_ok) Reliability::failTrial("missing touch controller");
-        diagMarkTouch(id_ok, detail);
+        snprintf(detail, sizeof(detail), "id=%s", (id_ok && pid && pid[0]) ? pid : "none");
+        if (!id_ok && !touchControllerAnswered()) {
+            Serial.println("ERROR: Touch controller did not come up");
+            Reliability::failTrial("missing touch controller");
+            diagMarkTouch(false, detail);
+            diagBootSummary();
+            while (1) {
+                diagConsolePoll();
+                delay(20);
+            }
+        }
+        if (!id_ok) {
+            Serial.println("WARNING: Touch controller answered but product id is empty");
+            webLogMirrorf("WARNING: Touch controller answered but product id is empty\n");
+        }
+        diagMarkTouch(true, detail);
     }
     Serial.println("Touch driver initialized successfully");
 

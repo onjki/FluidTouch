@@ -71,25 +71,34 @@ static bool allow() {
 
 // Only the HTTP task owns the image. The machine task can veto a transfer.
 static std::atomic<bool> otaRunning{false}, motionSeen{false};
-static bool hadLink=false;
+// Set at beginTransfer when the controller was connected and not already
+// disconnected, so a later Run/Jog/Hold/Home/SD can abort this upload.
+// A disconnect by itself never sets this and never cancels OTA.
+static bool motionAbortArmed=false;
 bool WebService::otaActive() { return otaRunning.load(); }
 void WebService::noteMachineActivity() {
     if (otaRunning.load()) motionSeen.store(true);
 }
+static bool motionActive() {
+    const FluidNCStatus& st = FluidNCClient::getStatus();
+    return st.state==STATE_RUN || st.state==STATE_JOG || st.state==STATE_HOLD ||
+           st.state==STATE_HOME || st.is_sd_printing ||
+           FluidNCClient::isXModemTransferActive() || UploadManager::isUploading();
+}
 static void beginTransfer() {
     motionSeen=false;
-    hadLink=FluidNCClient::getStatus().is_connected;
+    const FluidNCStatus& st = FluidNCClient::getStatus();
+    motionAbortArmed = st.is_connected && st.state != STATE_DISCONNECTED;
     otaRunning=true;
 }
 static bool machineBusy() {
-    MachineState state = FluidNCClient::getStatus().state;
-    if (otaRunning.load()) {
-        if (FluidNCClient::getStatus().is_connected) hadLink=true;
-        if (motionSeen.load() || (hadLink && !FluidNCClient::getStatus().is_connected)) return true;
-    }
-    return state==STATE_RUN || state==STATE_JOG || state==STATE_HOLD || state==STATE_HOME ||
-           FluidNCClient::getStatus().is_sd_printing || FluidNCClient::isXModemTransferActive() ||
-           UploadManager::isUploading();
+    // Starting an upload: Run/Jog/Hold/Home/SD (and a file/xmodem transfer)
+    // block. Disconnected does not.
+    if (!otaRunning.load()) return motionActive();
+    // In progress: abort only if this upload started on a live, motion-capable
+    // link and the controller then entered an active motion state.
+    if (!motionAbortArmed) return false;
+    return motionSeen.load() || motionActive();
 }
 
 static const char* stateName(MachineState state) {
@@ -112,7 +121,7 @@ static const char k_logs_page[] = R"HTML(<!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FluidTouch Â· Diagnostics</title>
+<title>FluidTouch &middot; Diagnostics</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--edge:#2c3e49;--accent:#55e2c0;--muted:#a0b5c1}
@@ -136,7 +145,7 @@ input{background:#0b151e;accent-color:var(--accent)}
 input[type=checkbox]{vertical-align:middle}
 :focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 #log{margin:0;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;overflow-anchor:none;white-space:pre-wrap;overflow-wrap:anywhere;background:#080f15;color:#d2e2eb;font:13px/1.65 ui-monospace,Consolas,monospace;padding:14px 16px;border-block:1px solid var(--edge)}
-#log:empty:before{content:"Waiting for log messagesâ€¦";color:var(--muted)}
+#log:empty:before{content:"Waiting for log messages\2026";color:var(--muted)}
 #cmd{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px}
 #cmdtext{font:14px/1.5 ui-monospace,monospace;width:100%}
 .prompt{font:700 18px monospace}
@@ -521,6 +530,8 @@ static String sessionId;
 static uint32_t lastPartMs=0;
 static void discardUpload(const char* reason=nullptr) {
     otaRunning=false;
+    motionSeen=false;
+    motionAbortArmed=false;
     sessionId="";
     heap_caps_free(stagedImage);
     stagedImage=nullptr;
@@ -649,9 +660,11 @@ static void readBlock() {
         blockDone=block && blockUsed && u.totalSize==blockUsed;
     } else if (u.status==UPLOAD_FILE_ABORTED) {
         resetBlock();
+        if (sessionId.length()) discardUpload("Upload aborted");
     }
 }
-static void rejectBlock(const char* reason) {
+static void rejectBlock(const char* reason, bool closeSession=false) {
+    if (closeSession) discardUpload(reason);
     server.send(409,"text/plain",reason);
 }
 static bool decimal(const String& value,size_t& out) {
@@ -666,17 +679,15 @@ static bool decimal(const String& value,size_t& out) {
 static void acceptBlock() {
     if (!allow()) return;
     String id=server.arg("session");
-    size_t offset,total;
-    if (!blockDone || blockBad || id.length()!=24 ||
-        !decimal(server.arg("offset"),offset) || !decimal(server.arg("size"),total) ||
+    size_t offset=0,total=0;
+    bool fields=decimal(server.arg("offset"),offset) && decimal(server.arg("size"),total);
+    bool bad=!blockDone || blockBad || id.length()!=24 || !fields ||
         !total || offset>=total || offset%blockBytes || blockUsed>total-offset ||
-        (blockUsed<blockBytes && blockUsed!=total-offset))
-        return rejectBlock("Invalid or incomplete block");
+        (blockUsed<blockBytes && blockUsed!=total-offset);
+    if (bad) return rejectBlock("Invalid or incomplete block", sessionId.length() && id==sessionId);
     if (!Reliability::canUpdate()) return rejectBlock("Boot not confirmed");
-    if (machineBusy()) {
-        discardUpload();
-        return rejectBlock("Machine activity or lost link. Upload cancelled.");
-    }
+    if (machineBusy())
+        return rejectBlock("Machine activity. Upload cancelled.", true);
     if (id!=sessionId) {
         if (offset) return rejectBlock("Session expired. Start the upload again.");
         if (sessionId.length()) return rejectBlock("Another upload is active. Retry after two minutes.");
@@ -690,12 +701,12 @@ static void acceptBlock() {
         beginTransfer();
         webLogMirrorf("[OTA] Receiving %u bytes in blocks\n",(unsigned)total);
     }
-    if (capacity!=total || offset>usedBytes) return rejectBlock("Unexpected size or offset");
+    if (capacity!=total || offset>usedBytes) return rejectBlock("Unexpected size or offset", true);
     if (offset==usedBytes) {
         memcpy(stagedImage+offset,block,blockUsed);
         usedBytes+=blockUsed;
     } else if (offset+blockUsed!=usedBytes || memcmp(stagedImage+offset,block,blockUsed)) {
-        return rejectBlock("Conflicting retry");
+        return rejectBlock("Conflicting retry", true);
     }
     lastPartMs=millis();
     server.send(200,"text/plain",String(usedBytes));
@@ -730,7 +741,7 @@ static void webTask(void*) {
         }
         if (sessionId.length() && (machineBusy() || millis()-lastPartMs>120000UL)) {
             webLogMirrorf("[OTA] Cancelled at %u bytes: %s\n",(unsigned)usedBytes,
-                          machineBusy()?"machine activity or lost link":"session timeout");
+                          machineBusy()?"machine activity":"session timeout");
             discardUpload();
         }
         vTaskDelay(pdMS_TO_TICKS(10));
